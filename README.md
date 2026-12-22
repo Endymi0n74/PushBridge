@@ -1,5 +1,7 @@
 # PushBridge
 
+**Français** · [English](README.en.md)
+
 Alternative auto-hébergée à Pushbullet : un relais Node.js, une application Android native et une extension pour Firefox, Chrome et Edge sur PC.
 
 - **Flux temps réel** entre le téléphone et le PC : notes, liens, presse-papiers, fichiers (50 Mo par défaut) et notifications Android miroir.
