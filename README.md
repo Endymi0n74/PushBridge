@@ -184,3 +184,7 @@ cd android && ./gradlew lintDebug lintRelease assembleDebug assembleRelease
 ```
 
 Le lint de l’extension signale uniquement des avertissements `UNSAFE_VAR_ASSIGNMENT` liés aux gabarits `innerHTML` (contenu utilisateur échappé via `esc()`), et un avertissement informatif `MISSING_DATA_COLLECTION_PERMISSIONS` destiné à la publication sur addons.mozilla.org.
+
+## Licence
+
+PushBridge est distribué sous licence MIT. Voir le fichier [LICENSE](LICENSE).
