@@ -134,7 +134,7 @@ L’extension n’est pas signée par Mozilla. Elle s’installe dans Firefox (P
 
 1. Ouvrez `about:debugging#/runtime/this-firefox` dans Firefox.
 2. Cliquez sur **Charger un module temporaire…**.
-3. Choisissez **`dist/pushbridge-1.0.0.zip`** (ou `extension/manifest.json`). Après une compilation locale avec `npm run build:extension`, l’archive se trouve dans `dist/` ; elle est aussi jointe à la release GitHub.
+3. Téléchargez **`pushbridge-1.0.0.zip`** depuis l’onglet **Releases** du dépôt GitHub (ou créez-le avec `npm run build:extension` : il apparaît dans `dist/`), puis choisissez ce fichier (ou `extension/manifest.json`).
 4. Épinglez l’icône PushBridge dans la barre d’outils.
 
 > Un module temporaire est retiré à la fermeture de Firefox : rechargez-le après chaque redémarrage. Pour une installation permanente, l’extension doit être signée (via Mozilla Add-ons, en version non listée) ou chargée dans Firefox Developer Edition / Nightly avec `xpinstall.signatures.required` désactivé.
@@ -177,7 +177,7 @@ L’archive est recréée dans `dist/pushbridge-1.0.0.zip`.
 ## Vérifications
 
 ```bash
-npm test                        # 6 tests d’intégration du serveur (API, WebSocket, fichiers, SMS, appareils)
+npm test                        # 7 tests d’intégration du serveur (API, WebSocket, fichiers, SMS, réponses, appareils)
 npm run lint:extension          # validation web-ext (0 erreur)
 npm run build:extension         # archive Firefox
 cd android && ./gradlew lintDebug lintRelease assembleDebug assembleRelease
