@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PushBridge</string>
+    <string name="notification_listener_label">PushBridge — notifications</string>
+    <string name="sync_channel_name">Synchronisation</string>
+    <string name="sync_channel_description">Maintient la liaison avec votre ordinateur.</string>
+    <string name="push_channel_name">Envois reçus</string>
+    <string name="push_channel_description">Notes, liens, fichiers et messages reçus depuis vos autres appareils.</string>
+</resources>
