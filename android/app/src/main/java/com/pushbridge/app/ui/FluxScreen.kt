@@ -158,6 +158,7 @@ private fun TargetSelector(
                             imageVector = when (device.kind) {
                                 "android" -> Icons.Rounded.Smartphone
                                 "firefox" -> Icons.Rounded.Computer
+                                "chrome" -> Icons.Rounded.Computer
                                 else -> Icons.Rounded.Public
                             },
                             contentDescription = null,

@@ -39,6 +39,7 @@ fun connectionColor(status: ConnectionStatus): Color = when (status) {
 fun kindLabel(kind: String): String = when (kind) {
     "android" -> "Android"
     "firefox" -> "Firefox"
+    "chrome" -> "Chrome / Edge"
     else -> "Web"
 }
 

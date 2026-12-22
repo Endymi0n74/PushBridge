@@ -83,14 +83,16 @@ Saisissez ensuite `https://push.exemple.fr` comme adresse de serveur dans Androi
 
 Les paquets prêts à installer se trouvent dans l’onglet **Releases** du dépôt GitHub (APK release et archives des extensions). En local, deux builds distincts de l’APK sont produits dans `dist/` :
 
-- **`dist/PushBridge-1.1.0-release.apk`** : build **release** signé avec la clé de release locale, prévu pour la distribution. Il n’est pas débogable et ne fait confiance qu’aux autorités système (pas aux CA installées par l’utilisateur).
-- **`dist/PushBridge-1.1.0-debug.apk`** : build **debug** pour les tests locaux. Il est débogable et accepte les CA système et les CA utilisateur, ce qui permet de tester un reverse proxy HTTPS avec un certificat local ou auto-signé.
+- **`dist/PushBridge-1.2.0-release.apk`** : build **release** signé avec la clé de release locale, prévu pour la distribution. Il n’est pas débogable et ne fait confiance qu’aux autorités système (pas aux CA installées par l’utilisateur).
+- **`dist/PushBridge-1.2.0-debug.apk`** : build **debug** pour les tests locaux. Il est débogable et accepte les CA système et les CA utilisateur, ce qui permet de tester un reverse proxy HTTPS avec un certificat local ou auto-signé.
 
 La version 1.1.0 ajoute la réponse directe aux notifications depuis l’extension sur le PC (Firefox, Chrome ou Edge) : installez-la sur le téléphone (par-dessus la 1.0.0, même clé de signature) pour pouvoir répondre aux notifications des applications comme WhatsApp ou Messenger. Sans cette mise à jour, la réponse directe fonctionne seulement pour les SMS.
 
+La version 1.2.0 affiche les appareils Chrome / Edge avec le type « Chrome / Edge » et une icône ordinateur.
+
 Les deux APK utilisent le même identifiant `com.pushbridge.app` mais des clés de signature différentes : désinstallez l’ancienne version (`adb uninstall com.pushbridge.app`) avant de passer de l’un à l’autre.
 
-1. Copiez l’APK choisi sur le téléphone (câble USB, Bluetooth, cloud personnel) ou installez-le avec `adb install dist/PushBridge-1.1.0-release.apk` (ou `dist/PushBridge-1.1.0-debug.apk` pour les tests locaux).
+1. Copiez l’APK choisi sur le téléphone (câble USB, Bluetooth, cloud personnel) ou installez-le avec `adb install dist/PushBridge-1.2.0-release.apk` (ou `dist/PushBridge-1.2.0-debug.apk` pour les tests locaux).
 2. Autorisez l’installation depuis une source inconnue si Android le demande.
 3. Ouvrez **PushBridge**, saisissez l’adresse du serveur (`http://IP-DU-PC:8787` ou votre URL HTTPS), puis créez un compte ou connectez-vous avec le compte déjà utilisé dans l’extension.
 4. Dans l’onglet **Réglages** de l’application :

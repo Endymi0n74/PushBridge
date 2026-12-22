@@ -92,16 +92,19 @@ private fun DeviceRow(
     val avatarBackground = when (device.kind) {
         "android" -> Color(0xFFE7FAF3)
         "firefox" -> Color(0xFFFFF0E8)
+        "chrome" -> Color(0xFFE8F0FE)
         else -> Color(0xFFE7F6FF)
     }
     val avatarTint = when (device.kind) {
         "android" -> Color(0xFF059669)
         "firefox" -> Color(0xFFEA580C)
+        "chrome" -> Color(0xFF1A73E8)
         else -> Color(0xFF0284C7)
     }
     val avatarIcon = when (device.kind) {
         "android" -> Icons.Rounded.Smartphone
         "firefox" -> Icons.Rounded.Computer
+        "chrome" -> Icons.Rounded.Computer
         else -> Icons.Rounded.Public
     }
 
