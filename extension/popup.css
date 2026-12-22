@@ -1844,6 +1844,11 @@ body.tab-mode .thread-messages {
   color: #ea580c;
 }
 
+.device-avatar.chrome {
+  background: #e8f0fe;
+  color: #1a73e8;
+}
+
 .device-avatar.web {
   background: #e7f6ff;
   color: #0284c7;

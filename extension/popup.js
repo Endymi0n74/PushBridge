@@ -1,7 +1,14 @@
-/* global browser */
+/* global browser, chrome */
 'use strict';
 
-const ext = globalThis.browser || globalThis.__PUSHBridge_MOCK__ || null;
+// env.js (chargé avant ce script) fournit l’espace de noms et le type de
+// navigateur : `browser` sous Firefox, `chrome` sous Chrome / Edge.
+const env = globalThis.PushBridgeEnv || null;
+const ext = env?.ext || null;
+const IS_FIREFOX_EXT = Boolean(env?.isFirefox);
+// Firefox : le fond (page persistante) télécharge les fichiers. Chrome / Edge :
+// le service worker n’a pas URL.createObjectURL, le téléchargement se fait ici.
+const IS_CHROMIUM = Boolean(env?.isChromium);
 const root = document.getElementById('root');
 const toastEl = document.getElementById('toast');
 const appEl = document.getElementById('app');
@@ -170,7 +177,13 @@ function displayUrl(url) {
 function kindLabel(kind) {
   if (kind === 'android') return 'Android';
   if (kind === 'firefox') return 'Firefox';
+  if (kind === 'chrome') return 'Chrome / Edge';
   return 'Web';
+}
+
+function browserLabel() {
+  if (env?.browserFamily) return env.browserFamily();
+  return IS_FIREFOX_EXT ? 'Firefox' : 'Chrome';
 }
 
 function pushKindLabel(push) {
@@ -1080,7 +1093,11 @@ function renderDeviceCard(device) {
   const renaming = ui.devices.renamingId === device.id;
   const isCurrent = Boolean(device.current) || device.id === appState.config.device?.id;
   const avatarIcon =
-    device.kind === 'android' ? 'smartphone' : device.kind === 'firefox' ? 'monitor' : 'globe';
+    device.kind === 'android'
+      ? 'smartphone'
+      : device.kind === 'firefox' || device.kind === 'chrome'
+        ? 'monitor'
+        : 'globe';
   const model =
     device.kind === 'android' &&
     device.model &&
@@ -1172,7 +1189,7 @@ function renderSettingsModal() {
       <div class="field-block">
         <label for="device-name-input">Nom de cet appareil</label>
         <div class="inline-field">
-          <input id="device-name-input" type="text" maxlength="80" value="${esc(ui.deviceNameDraft || device.name || '')}" placeholder="Firefox sur Windows" />
+          <input id="device-name-input" type="text" maxlength="80" value="${esc(ui.deviceNameDraft || device.name || '')}" placeholder="${browserLabel()} sur Windows" />
           <button type="button" class="ghost-btn" data-action="save-device-name">Renommer</button>
         </div>
       </div>
@@ -1806,13 +1823,50 @@ async function handleDeletePush(pushId) {
   }
 }
 
+// Chrome / Edge : le service worker n’a pas URL.createObjectURL ; le fichier
+// est récupéré puis enregistré depuis la page de l’extension (popup ou onglet).
+async function downloadFileInPage(push) {
+  let config = null;
+  try {
+    const stored = await ext.storage.local.get('config');
+    config = stored?.config || null;
+  } catch {
+    config = null;
+  }
+  if (!config?.serverUrl || !config?.token) {
+    throw new Error('Session expirée. Reconnectez-vous.');
+  }
+  const blob = await env.fetchFileBlob({
+    serverUrl: config.serverUrl,
+    token: config.token,
+    fileId: push.file.id,
+  });
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    await ext.downloads.download({
+      url: objectUrl,
+      filename: env.sanitizeDownloadName(push.file.name),
+      saveAs: false,
+      conflictAction: 'uniquify',
+    });
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch (error) {
+    URL.revokeObjectURL(objectUrl);
+    throw new Error(`Téléchargement impossible : ${error.message || 'erreur inconnue'}`);
+  }
+}
+
 async function handleDownload(push, button) {
   if (!push?.file) return;
   const original = button.innerHTML;
   button.disabled = true;
   button.innerHTML = `${spinnerMarkup()}<span>Téléchargement…</span>`;
   try {
-    await request({ type: 'downloadFile', fileId: push.file.id, name: push.file.name });
+    if (IS_CHROMIUM) {
+      await downloadFileInPage(push);
+    } else {
+      await request({ type: 'downloadFile', fileId: push.file.id, name: push.file.name });
+    }
     showToast('Téléchargement lancé.');
   } catch (error) {
     showToast(error.message || 'Téléchargement impossible.', 'error');
@@ -2299,7 +2353,7 @@ function bindEvents() {
 async function init() {
   if (!ext) {
     appEl.classList.add('auth-mode');
-    root.innerHTML = `<div class="fatal-screen">${logoMark('large')}<strong>Extension requise</strong><p>Ouvrez cette page depuis l’extension PushBridge dans Firefox.</p></div>`;
+    root.innerHTML = `<div class="fatal-screen">${logoMark('large')}<strong>Extension requise</strong><p>Ouvrez cette page depuis l’extension PushBridge dans votre navigateur.</p></div>`;
     return;
   }
   document.body.classList.toggle('tab-mode', IS_TAB_MODE);

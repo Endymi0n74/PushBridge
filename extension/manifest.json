@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "PushBridge",
   "short_name": "PushBridge",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Notifications, SMS, liens, notes et fichiers entre votre téléphone Android et Firefox.",
   "author": "PushBridge",
   "browser_specific_settings": {
@@ -29,13 +29,13 @@
     "https://*/*"
   ],
   "background": {
-    "scripts": ["app-colors.js", "background.js"],
+    "scripts": ["env.js", "app-colors.js", "background.js"],
     "persistent": true
   },
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["alert-overlay.js"],
+      "js": ["env.js", "alert-overlay.js"],
       "run_at": "document_idle"
     }
   ],

@@ -1,4 +1,4 @@
-"""Génère les icônes PNG de l'extension Firefox et les icônes classiques Android.
+"""Génère les icônes PNG des extensions (Firefox, Chrome / Edge) et les icônes classiques Android.
 
 Usage : python scripts/generate_icons.py
 Dépendance : Pillow.

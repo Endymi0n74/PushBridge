@@ -247,6 +247,20 @@ test('santé, inscription, connexion et déconnexion', async () => {
     assert.equal(me.data.devices.length, 2);
     assert.equal(me.data.device.current, true);
 
+    // Extension Chrome / Edge : type d’appareil dédié.
+    const chromeExt = await login(ctx.base, { deviceName: 'Chrome sur Windows', deviceKind: 'chrome' });
+    assert.equal(chromeExt.device.kind, 'chrome');
+    const invalidKind = await api(ctx.base, 'POST', '/api/auth/login', {
+      body: {
+        email: 'alice@example.com',
+        password: 'motdepasse1',
+        deviceName: 'Navigateur inconnu',
+        deviceKind: 'inconnu',
+      },
+    });
+    assert.equal(invalidKind.status, 400);
+    assert.equal(invalidKind.data.error, "Type d'appareil invalide.");
+
     const logout = await api(ctx.base, 'POST', '/api/auth/logout', { token: desktop.token });
     assert.equal(logout.status, 204);
 

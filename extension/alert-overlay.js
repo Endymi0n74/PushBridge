@@ -1,6 +1,10 @@
-/* global browser */
+/* global browser, chrome */
 (() => {
   'use strict';
+
+  // env.js (chargé avant ce script) fournit l’espace de noms : `browser` sous
+  // Firefox, `chrome` sous Chrome / Edge.
+  const ext = globalThis.PushBridgeEnv?.ext || null;
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const ICON_PATHS = {
@@ -430,8 +434,9 @@
   }
 
   function sendMessage(message) {
+    if (!ext?.runtime?.sendMessage) return;
     try {
-      const pending = browser.runtime.sendMessage(message);
+      const pending = ext.runtime.sendMessage(message);
       if (pending && typeof pending.catch === 'function') pending.catch(() => {});
     } catch {
       // Extension rechargée : l’alerte se ferme quand même.
@@ -576,8 +581,8 @@
     return false;
   }
 
-  if (browser && browser.runtime && browser.runtime.onMessage) {
-    browser.runtime.onMessage.addListener((message) => {
+  if (ext && ext.runtime && ext.runtime.onMessage) {
+    ext.runtime.onMessage.addListener((message) => {
       if (!message || message.type !== 'pushbridgeAlert') return undefined;
       if (message.action === 'show') {
         showAlert(message.alert, message.durationMs);

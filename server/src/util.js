@@ -55,7 +55,7 @@ export function validateDeviceName(value) {
 }
 
 export function validateDeviceKind(value) {
-  if (!['android', 'firefox', 'web'].includes(value)) {
+  if (!['android', 'firefox', 'chrome', 'web'].includes(value)) {
     throw new HttpError(400, "Type d'appareil invalide.");
   }
   return value;

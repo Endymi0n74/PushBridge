@@ -1,13 +1,25 @@
-/* global browser */
+/* global browser, chrome, importScripts */
 'use strict';
 
-const ext = browser;
-const VERSION = '1.0.0';
+// Le service worker Chrome / Edge charge env.js et app-colors.js ici ; la page
+// de fond Firefox les charge déjà avant ce fichier (voir manifest.json).
+if (typeof importScripts === 'function') {
+  importScripts('env.js', 'app-colors.js');
+}
+
+// env.js fournit l’espace de noms et le type de navigateur : `browser` sous
+// Firefox, `chrome` sous Chrome / Edge.
+const env = globalThis.PushBridgeEnv;
+const IS_FIREFOX = env.isFirefox;
+const ext = env.ext;
+const actionApi = env.actionApi;
+const VERSION = '1.1.0';
 const MAX_CACHED_PUSHES = 100;
 const DEFAULT_SETTINGS = { popup: true };
 const RECONNECT_MIN_MS = 1000;
 const RECONNECT_MAX_MS = 30000;
-const HEARTBEAT_MS = 25000;
+// Inférieur à 30 s : chaque ping maintient le service worker Chrome / Edge éveillé.
+const HEARTBEAT_MS = 20000;
 const HEARTBEAT_TIMEOUT_MS = 65000;
 const ALERT_DURATION_MS = 3000;
 
@@ -120,8 +132,8 @@ function setConnection(status, error = null) {
 async function updateBadge() {
   const unread = computeUnread();
   try {
-    await ext.browserAction.setBadgeBackgroundColor({ color: '#5B5BF7' });
-    await ext.browserAction.setBadgeText({
+    await actionApi.setBadgeBackgroundColor({ color: '#5B5BF7' });
+    await actionApi.setBadgeText({
       text: !state.config.token ? '' : unread > 99 ? '99+' : unread > 0 ? String(unread) : '',
     });
   } catch {
@@ -392,7 +404,7 @@ function demoAlertPush() {
     title: 'PushBridge',
     body: 'Les fenêtres d’alerte fonctionnent. Chaque notification entrante s’affichera ici.',
     meta: { appName: 'Aperçu' },
-    sourceDevice: { id: 'demo', name: 'PushBridge', kind: 'firefox' },
+    sourceDevice: { id: 'demo', name: 'PushBridge', kind: env.selfKind() },
     createdAt: new Date().toISOString(),
   };
 }
@@ -526,7 +538,7 @@ async function showPushPopup(push) {
 async function handleTestPopup() {
   const shown = await showAlertNow(demoAlertPush());
   if (!shown) {
-    throw new Error('Ouvrez une page web dans Firefox pour voir l’alerte.');
+    throw new Error('Ouvrez une page web (http ou https) pour voir l’alerte.');
   }
 }
 
@@ -539,7 +551,7 @@ async function showFeedback(title, message) {
       type: 'note',
       title,
       body: message,
-      sourceDevice: { id: 'local', name: 'PushBridge', kind: 'firefox' },
+      sourceDevice: { id: 'local', name: 'PushBridge', kind: env.selfKind() },
       createdAt: new Date().toISOString(),
     });
   } catch {
@@ -812,7 +824,7 @@ async function getDeviceName() {
   } catch {
     // Keep the generic name.
   }
-  return `Firefox sur ${os}`;
+  return `${env.browserFamily()} sur ${os}`;
 }
 
 async function resetLocalSession(errorMessage = null) {
@@ -855,7 +867,7 @@ async function handleAuth({ mode, serverUrl, email, password }) {
       email: cleanEmail,
       password,
       deviceName,
-      deviceKind: 'firefox',
+      deviceKind: env.selfKind(),
       deviceModel: navigator.userAgent.slice(0, 80),
     },
   });
@@ -966,42 +978,29 @@ async function handleDeletePush(pushId) {
   await removePush(pushId);
 }
 
-function sanitizeDownloadName(name) {
-  const cleaned = String(name || 'fichier')
-    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_')
-    .replace(/^\.+/, '')
-    .trim();
-  return cleaned.slice(0, 180) || 'fichier';
-}
-
 async function handleDownloadFile({ fileId, name }) {
   if (!state.config.token) throw new Error('Connectez-vous pour télécharger un fichier.');
-  const base = normalizeServerUrl(state.config.serverUrl);
-  let response;
+  // Chrome / Edge : le service worker n’a pas URL.createObjectURL ; le popup
+  // télécharge lui-même le fichier (downloadFileInPage dans popup.js).
+  if (typeof URL.createObjectURL !== 'function') {
+    throw new Error('Téléchargement à effectuer depuis la fenêtre de l’extension.');
+  }
+  let blob;
   try {
-    response = await fetch(`${base}/api/files/${encodeURIComponent(fileId)}`, {
-      headers: { Authorization: `Bearer ${state.config.token}` },
+    blob = await env.fetchFileBlob({
+      serverUrl: normalizeServerUrl(state.config.serverUrl),
+      token: state.config.token,
+      fileId,
     });
-  } catch {
-    throw new Error('Serveur injoignable. Vérifiez votre connexion.');
+  } catch (error) {
+    if (error.status === 401) void handleSessionExpired();
+    throw error;
   }
-  if (!response.ok) {
-    let message = `Téléchargement impossible (${response.status}).`;
-    try {
-      const data = await response.json();
-      if (data?.error) message = data.error;
-    } catch {
-      // Keep the generic message.
-    }
-    if (response.status === 401) void handleSessionExpired();
-    throw new Error(message);
-  }
-  const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
   try {
     const downloadId = await ext.downloads.download({
       url: objectUrl,
-      filename: sanitizeDownloadName(name),
+      filename: env.sanitizeDownloadName(name),
       saveAs: false,
       conflictAction: 'uniquify',
     });
@@ -1150,17 +1149,36 @@ async function handleMessage(message) {
   }
 }
 
-ext.runtime.onMessage.addListener((message) => {
+ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== 'object' || typeof message.type !== 'string') {
     return undefined;
   }
-  return handleMessage(message);
+  if (IS_FIREFOX) return handleMessage(message);
+  // Chrome / Edge : réponse asynchrone par sendResponse, compatible avec toutes
+  // les versions qui prennent en charge le service worker (Chrome 116+).
+  handleMessage(message).then(
+    (response) => {
+      try {
+        sendResponse(response);
+      } catch {
+        // Canal déjà fermé par l’appelant.
+      }
+    },
+    (error) => {
+      try {
+        sendResponse({ ok: false, error: error?.message || 'Une erreur est survenue.' });
+      } catch {
+        // Canal déjà fermé par l’appelant.
+      }
+    },
+  );
+  return true;
 });
 
 ext.runtime.onConnect.addListener((port) => {
   if (port.name !== 'popup') return;
   openPopups.add(port);
-  void markSeen();
+  void initPromise.then(() => markSeen());
   port.onDisconnect.addListener(() => {
     openPopups.delete(port);
   });
@@ -1176,30 +1194,68 @@ ext.windows.onFocusChanged.addListener((windowId) => {
 // -----------------------------------------------------------------------------
 // Menu contextuel
 // -----------------------------------------------------------------------------
-async function setupContextMenus() {
+function removeAllContextMenus() {
+  if (IS_FIREFOX) {
+    return Promise.resolve(ext.contextMenus.removeAll()).catch(() => {});
+  }
+  // Chrome 116–122 ne renvoie pas de promesse pour removeAll : le rappel
+  // fonctionne sur toutes les versions.
+  return new Promise((resolve) => {
+    try {
+      ext.contextMenus.removeAll(() => resolve());
+    } catch {
+      resolve();
+    }
+  });
+}
+
+function createContextMenu(options) {
   try {
-    await ext.contextMenus.removeAll();
-    ext.contextMenus.create({
-      id: 'pb-selection',
-      title: 'Envoyer la sélection à PushBridge',
-      contexts: ['selection'],
-    });
-    ext.contextMenus.create({
-      id: 'pb-link',
-      title: 'Envoyer le lien à PushBridge',
-      contexts: ['link'],
-    });
-    ext.contextMenus.create({
-      id: 'pb-page',
-      title: 'Envoyer la page à PushBridge',
-      contexts: ['page'],
-    });
+    if (IS_FIREFOX) {
+      ext.contextMenus.create(options);
+    } else {
+      ext.contextMenus.create(options, () => {
+        // Lire lastError évite un avertissement si le menu existe déjà.
+        void ext.runtime.lastError;
+      });
+    }
   } catch (error) {
-    console.warn('[PushBridge] Menus contextuels indisponibles :', error);
+    console.warn('[PushBridge] Menu contextuel impossible :', error);
   }
 }
 
-ext.contextMenus.onClicked.addListener(async (info, tab) => {
+// Les appels sont enchaînés : init, onInstalled et onStartup peuvent se suivre
+// de près sans créer deux fois le même menu.
+let menuSetupChain = Promise.resolve();
+
+function setupContextMenus() {
+  const run = async () => {
+    try {
+      await removeAllContextMenus();
+      createContextMenu({
+        id: 'pb-selection',
+        title: 'Envoyer la sélection à PushBridge',
+        contexts: ['selection'],
+      });
+      createContextMenu({
+        id: 'pb-link',
+        title: 'Envoyer le lien à PushBridge',
+        contexts: ['link'],
+      });
+      createContextMenu({
+        id: 'pb-page',
+        title: 'Envoyer la page à PushBridge',
+        contexts: ['page'],
+      });
+    } catch (error) {
+      console.warn('[PushBridge] Menus contextuels indisponibles :', error);
+    }
+  };
+  menuSetupChain = menuSetupChain.then(run, run);
+  return menuSetupChain;
+}
+
+async function handleContextMenuClick(info, tab) {
   if (!state.config.token) {
     await showFeedback('PushBridge', 'Connectez-vous pour envoyer des éléments.');
     await ext.tabs.create({ url: ext.runtime.getURL('popup.html?tab=1') });
@@ -1246,12 +1302,16 @@ ext.contextMenus.onClicked.addListener(async (info, tab) => {
   } catch (error) {
     await showFeedback('PushBridge', error.message || 'Envoi impossible.');
   }
+}
+
+ext.contextMenus.onClicked.addListener((info, tab) => {
+  void initPromise.then(() => handleContextMenuClick(info, tab));
 });
 
 // -----------------------------------------------------------------------------
 // Cycle de vie
 // -----------------------------------------------------------------------------
-ext.alarms.onAlarm.addListener((alarm) => {
+function handleAlarm(alarm) {
   if (alarm.name !== 'pushbridge-watchdog') return;
   if (!state.config.token) return;
   if (!socket || socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) {
@@ -1260,6 +1320,10 @@ ext.alarms.onAlarm.addListener((alarm) => {
   if (Date.now() - lastSyncAt > 120000) {
     refreshAll({ silent: true }).catch(() => {});
   }
+}
+
+ext.alarms.onAlarm.addListener((alarm) => {
+  void initPromise.then(() => handleAlarm(alarm));
 });
 
 ext.runtime.onInstalled.addListener((details) => {
@@ -1273,7 +1337,9 @@ ext.runtime.onInstalled.addListener((details) => {
 
 ext.runtime.onStartup.addListener(() => {
   void setupContextMenus();
-  if (state.config.token) connectSocket();
+  void initPromise.then(() => {
+    if (state.config.token) connectSocket();
+  });
 });
 
 async function init() {
