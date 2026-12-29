@@ -96,8 +96,8 @@ Le serveur PushBridge continue d’écouter sur le port `8787` du PC ; Tailscale
 
 Les paquets prêts à installer se trouvent dans l’onglet **Releases** du dépôt GitHub (APK release et archives des extensions). En local, deux builds distincts de l’APK sont produits dans `dist/` :
 
-- **`dist/PushBridge-1.3.0-release.apk`** : build **release** signé avec la clé de release locale, prévu pour la distribution. Il n’est pas débogable et ne fait confiance qu’aux autorités système (pas aux CA installées par l’utilisateur).
-- **`dist/PushBridge-1.3.0-debug.apk`** : build **debug** pour les tests locaux. Il est débogable et accepte les CA système et les CA utilisateur, ce qui permet de tester un reverse proxy HTTPS avec un certificat local ou auto-signé.
+- **`dist/PushBridge-1.4.0-release.apk`** : build **release** signé avec la clé de release locale, prévu pour la distribution. Il n’est pas débogable et ne fait confiance qu’aux autorités système (pas aux CA installées par l’utilisateur).
+- **`dist/PushBridge-1.4.0-debug.apk`** : build **debug** pour les tests locaux. Il est débogable et accepte les CA système et les CA utilisateur, ce qui permet de tester un reverse proxy HTTPS avec un certificat local ou auto-signé.
 
 La version 1.1.0 ajoute la réponse directe aux notifications depuis l’extension sur le PC (Firefox, Chrome ou Edge) : installez-la sur le téléphone (par-dessus la 1.0.0, même clé de signature) pour pouvoir répondre aux notifications des applications comme WhatsApp ou Messenger. Sans cette mise à jour, la réponse directe fonctionne seulement pour les SMS.
 
@@ -105,9 +105,11 @@ La version 1.2.0 affiche les appareils Chrome / Edge avec le type « Chrome / Ed
 
 La version 1.3.0 ajoute le changement de mot de passe dans l’application (**Réglages → Changer le mot de passe** ; l’ancien mot de passe est demandé). Après un changement de mot de passe, les autres appareils sont déconnectés (leur session et leur connexion temps réel) ; seul l’appareil qui a fait le changement reste connecté.
 
+La version 1.4.0 ajoute un bouton afficher/masquer à chaque champ du formulaire « Changer le mot de passe » (mot de passe actuel, nouveau mot de passe, confirmation). Elle contient aussi le changement de mot de passe et la déconnexion des autres appareils de la 1.3.0.
+
 Les deux APK utilisent le même identifiant `com.pushbridge.app` mais des clés de signature différentes : désinstallez l’ancienne version (`adb uninstall com.pushbridge.app`) avant de passer de l’un à l’autre.
 
-1. Copiez l’APK choisi sur le téléphone (câble USB, Bluetooth, cloud personnel) ou installez-le avec `adb install dist/PushBridge-1.3.0-release.apk` (ou `dist/PushBridge-1.3.0-debug.apk` pour les tests locaux).
+1. Copiez l’APK choisi sur le téléphone (câble USB, Bluetooth, cloud personnel) ou installez-le avec `adb install dist/PushBridge-1.4.0-release.apk` (ou `dist/PushBridge-1.4.0-debug.apk` pour les tests locaux).
 2. Autorisez l’installation depuis une source inconnue si Android le demande.
 3. Ouvrez **PushBridge**, saisissez l’adresse du serveur (`http://IP-DU-PC:8787` ou votre URL HTTPS), puis créez un compte ou connectez-vous avec le compte déjà utilisé dans l’extension.
 4. Dans l’onglet **Réglages** de l’application :
@@ -148,7 +150,7 @@ Comme le build debug accepte les CA utilisateur, n’installez que des certifica
 
 ## 3. Installer les extensions (PC)
 
-Les extensions Firefox, Chrome et Edge utilisent le même compte et la même adresse de serveur que l’application Android. Les paquets prêts à installer sont joints à chaque version publiée dans l’onglet **Releases** du dépôt GitHub. La version 1.2.0 des extensions ajoute le changement de mot de passe dans **Réglages** (ancien mot de passe demandé). Comme dans l’application, les autres appareils sont déconnectés après le changement ; seul celui qui l’a fait reste connecté.
+Les extensions Firefox, Chrome et Edge utilisent le même compte et la même adresse de serveur que l’application Android. Les paquets prêts à installer sont joints à chaque version publiée dans l’onglet **Releases** du dépôt GitHub. La version 1.3.0 des extensions ajoute le changement de mot de passe dans **Réglages** (ancien mot de passe demandé), avec un bouton afficher/masquer pour chaque champ. Comme dans l’application, les autres appareils sont déconnectés après le changement ; seul celui qui l’a fait reste connecté.
 
 ### Firefox
 
@@ -156,7 +158,7 @@ L’extension n’est pas signée par Mozilla. Elle s’installe dans Firefox (P
 
 1. Ouvrez `about:debugging#/runtime/this-firefox` dans Firefox.
 2. Cliquez sur **Charger un module temporaire…**.
-3. Téléchargez **`pushbridge-1.2.0.zip`** depuis l’onglet **Releases** du dépôt GitHub (ou créez-le avec `npm run build:extension` : il apparaît dans `dist/`), puis choisissez ce fichier (ou `extension/manifest.json`).
+3. Téléchargez **`pushbridge-1.3.0.zip`** depuis l’onglet **Releases** du dépôt GitHub (ou créez-le avec `npm run build:extension` : il apparaît dans `dist/`), puis choisissez ce fichier (ou `extension/manifest.json`).
 4. Épinglez l’icône PushBridge dans la barre d’outils.
 
 > Un module temporaire est retiré à la fermeture de Firefox : rechargez-le après chaque redémarrage. Pour une installation permanente, l’extension doit être signée (via Mozilla Add-ons, en version non listée) ou chargée dans Firefox Developer Edition / Nightly avec `xpinstall.signatures.required` désactivé.
@@ -165,7 +167,7 @@ L’extension n’est pas signée par Mozilla. Elle s’installe dans Firefox (P
 
 L’extension Chrome / Edge n’est pas publiée sur le Chrome Web Store : elle s’installe en mode développeur. Le même dossier fonctionne dans Chrome et dans Edge (navigateurs Chromium, version 116 ou plus récente).
 
-1. Téléchargez **`pushbridge-chrome-1.2.0.zip`** depuis l’onglet **Releases** du dépôt GitHub et extrayez-le dans un dossier (par exemple `pushbridge-chrome`). Vous pouvez aussi le générer avec `npm run build:extension:chrome` : le dossier prêt à charger est `dist/pushbridge-chrome/` et l’archive `dist/pushbridge-chrome-1.2.0.zip`.
+1. Téléchargez **`pushbridge-chrome-1.3.0.zip`** depuis l’onglet **Releases** du dépôt GitHub et extrayez-le dans un dossier (par exemple `pushbridge-chrome`). Vous pouvez aussi le générer avec `npm run build:extension:chrome` : le dossier prêt à charger est `dist/pushbridge-chrome/` et l’archive `dist/pushbridge-chrome-1.3.0.zip`.
 2. Ouvrez `chrome://extensions` dans Chrome (ou `edge://extensions` dans Edge).
 3. Activez le **mode développeur** (en haut à droite dans Chrome, en bas à gauche dans Edge).
 4. Cliquez sur **Charger l’extension non empaquetée** (Chrome ; le libellé peut être « Charger le contenu décompressé » selon la version) ou **Charger décompressé** (Edge), puis choisissez le dossier extrait (celui qui contient `manifest.json`, pas l’archive).
@@ -193,7 +195,7 @@ npm run build:extension
 npm run build:extension:chrome
 ```
 
-Les archives sont recréées dans `dist/pushbridge-1.2.0.zip` (Firefox) et `dist/pushbridge-chrome-1.2.0.zip` (Chrome / Edge) ; le dossier `dist/pushbridge-chrome/` contient la version Chrome / Edge non empaquetée.
+Les archives sont recréées dans `dist/pushbridge-1.3.0.zip` (Firefox) et `dist/pushbridge-chrome-1.3.0.zip` (Chrome / Edge) ; le dossier `dist/pushbridge-chrome/` contient la version Chrome / Edge non empaquetée.
 
 ## Limites connues
 
