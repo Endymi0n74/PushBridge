@@ -201,6 +201,13 @@ export function createStore({ dataDir }) {
     return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   }
 
+  function updatePasswordHash(userId, passwordHash) {
+    const result = db
+      .prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+      .run(passwordHash, userId);
+    return result.changes > 0;
+  }
+
   function createDeviceSession(userId, { deviceName, deviceKind, deviceModel }) {
     const timestamp = nowMs();
     const deviceId = newId('dev');
@@ -540,6 +547,7 @@ export function createStore({ dataDir }) {
     filePath,
     createUser,
     findUserByEmail,
+    updatePasswordHash,
     createDeviceSession,
     findSession,
     touchSession,

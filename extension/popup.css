@@ -2363,6 +2363,32 @@ body.tab-mode .thread-messages {
   font-size: 11px;
 }
 
+.password-form {
+  margin-top: 2px;
+}
+
+.password-form .field-block {
+  margin-bottom: 8px;
+}
+
+.password-form .form-error {
+  margin: 2px 0 0;
+}
+
+.password-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.password-form-actions .ghost-btn,
+.password-form-actions .primary-btn {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
 .confirm-title {
   margin: 0 0 6px;
   color: var(--ink);

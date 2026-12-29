@@ -112,7 +112,8 @@ Both APKs use the same package name `com.pushbridge.app` but different signing k
    - allow **notifications** (required for the foreground sync service);
    - enable **notification access** to relay notifications from other apps to the PC; if Android cuts off this access (for example after an app update), PushBridge shows it in the app (warning banner and **Accès aux notifications** (Notification access) row) and in the permanent notification, with a **Réactiver l’accès** (Re-enable access) button, and **Ouvrir les réglages** (Open settings) as a fallback;
    - in **Applications relayées** (Relayed apps), choose to relay all apps or only those you check (search by name); unchecking an app also removes its notifications already relayed to the PC (the original notification stays on the phone);
-   - allow **SMS** to receive and send SMS from the PC.
+   - allow **SMS** to receive and send SMS from the PC;
+   - change your password if needed in **Changer le mot de passe** (Change password): the current password is required and the new one must contain at least 8 characters (devices already signed in stay signed in).
 5. For reliable background operation, disable battery optimization for PushBridge in Android settings (depending on the manufacturer: Battery → Apps → PushBridge → Unrestricted).
 
 A foreground service (permanent notification “PushBridge est actif”) keeps the WebSocket connection open. The phone and the PC must be signed in to the same account to see each other.
@@ -177,7 +178,7 @@ On first launch (in either browser), enter the same server address and credentia
 - **Feed**: note or link (free text), attachment (paperclip button), paste clipboard, send to all devices or to a specific device.
 - **SMS**: conversations, thread, new message; the SMS is sent by the selected Android phone with its SIM card. The statuses “En attente du téléphone” (Waiting for phone), “Envoyé” (Sent), and “Échec” (Failed) update in real time.
 - **Devices**: server address (copyable), presence, renaming, and removal of other devices.
-- **Settings**: alert window (with a test), device name, sign-out.
+- **Settings**: alert window (with a test), device name, password change (current password required), sign-out.
 - **Context menu** (right-click): send the selection, a link, or the current page.
 - **In-page alert**: each incoming push shows an alert window (a small discreet alert at the top right of the active web page), colored according to the source app. It shows the content, with the buttons “Ouvrir dans PushBridge” (Open in PushBridge), “Ouvrir le lien” (Open link), “Copier” (Copy), and “Fermer” (Close); it never takes focus and stays visible in front of the page. It disappears automatically after 3 seconds. If a new notification arrives during this delay, the alert updates and the 3-second delay starts again. It appears on web pages (http and https), not on internal browser pages such as `about:addons` or `chrome://extensions`, nor on a new tab. It is configured in **Réglages** (Settings) (alert window). The extension does not use Windows desktop notifications. Closing a push in the extension or on the PC also cancels the mirrored notification on Android.
 - **Reply to a notification**: in the **Flux** (Feed) tab, a notification whose app accepts a reply (WhatsApp, Messenger, Signal…) shows a reply field under the notification, with an “Envoyer” (Send) button. This field stays available with no time limit, unlike the page alert which disappears after 3 seconds (the alert stays open as long as the mouse hovers over it or one of its buttons has focus). The reply goes through the Android phone: SMS with its SIM card from the **SMS** tab, or direct reply to the original notification (the phone must be online, have the PushBridge 1.1.0 app, and still show the original notification). During sending, the notification shows “En attente du téléphone…” (Waiting for phone…), then “Réponse transmise au téléphone.” (Reply forwarded to the phone.); on failure, it shows “Échec : …” (Failed: …) and the field stays available with the text already typed so you can try again. If the phone does not answer within 15 seconds, it shows “Le téléphone n’a pas répondu.” (The phone did not answer.) with two buttons: “Réessayer” (Retry, sends the same text again) and “Abandonner” (Give up; the field comes back with the text already typed so you can edit it or send it again later). A cancelled reply is marked as failed on the server and the phone no longer sends it if it reconnects. If the phone is offline, a message says so in place of the field. Replies do not appear as cards in the extension feed, nor in the Android app feed: their status shows only under the original notification, in the extension. After the reply, the update of the original notification by the app (which then shows the sent message) is not sent back to the PC.
@@ -209,7 +210,7 @@ The archives are rebuilt in `dist/pushbridge-1.1.0.zip` (Firefox) and `dist/push
 ## Checks
 
 ```bash
-npm test                        # 7 server integration tests (API, WebSocket, files, SMS, replies, devices)
+npm test                        # 8 server integration tests (API, WebSocket, files, SMS, replies, devices, password)
 npm run lint:extension          # web-ext validation (0 errors)
 npm run build:extension         # Firefox archive
 npm run build:extension:chrome  # Chrome / Edge folder + archive

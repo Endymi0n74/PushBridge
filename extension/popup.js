@@ -61,6 +61,7 @@ const ICON_PATHS = {
     '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   'log-out':
     '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   'eye-off':
     '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
@@ -344,6 +345,7 @@ const ui = {
   },
   settingsOpen: false,
   deviceNameDraft: '',
+  passwordForm: { open: false, current: '', next: '', confirm: '', busy: false, error: null },
   confirm: null,
 };
 
@@ -1158,6 +1160,30 @@ function renderDevices() {
 // -----------------------------------------------------------------------------
 // Rendu : modales
 // -----------------------------------------------------------------------------
+function renderPasswordForm() {
+  const form = ui.passwordForm;
+  const busy = Boolean(form.busy);
+  return `<form id="password-form" class="password-form" novalidate>
+    <div class="field-block">
+      <label for="password-current">Mot de passe actuel</label>
+      <input id="password-current" name="current-password" type="password" autocomplete="current-password" value="${esc(form.current)}" placeholder="Votre mot de passe actuel" ${busy ? 'disabled' : ''} required />
+    </div>
+    <div class="field-block">
+      <label for="password-new">Nouveau mot de passe</label>
+      <input id="password-new" name="new-password" type="password" autocomplete="new-password" value="${esc(form.next)}" placeholder="8 caractères minimum" ${busy ? 'disabled' : ''} required />
+    </div>
+    <div class="field-block">
+      <label for="password-confirm">Confirmer le nouveau mot de passe</label>
+      <input id="password-confirm" name="confirm-password" type="password" autocomplete="new-password" value="${esc(form.confirm)}" placeholder="Répétez le nouveau mot de passe" ${busy ? 'disabled' : ''} required />
+    </div>
+    ${form.error ? `<div class="form-error" role="alert">${icon('alert', 15)}<span>${esc(form.error)}</span></div>` : ''}
+    <div class="password-form-actions">
+      <button type="button" class="ghost-btn" data-action="password-cancel" ${busy ? 'disabled' : ''}>Annuler</button>
+      <button type="submit" class="primary-btn password-submit" ${busy ? 'disabled' : ''}>${busy ? `${spinnerMarkup()}Modification…` : 'Changer le mot de passe'}</button>
+    </div>
+  </form>`;
+}
+
 function renderSettingsModal() {
   const device = appState.config.device || {};
   const settings = appState.settings || { popup: true };
@@ -1203,6 +1229,13 @@ function renderSettingsModal() {
           <p>Connecté sur ce navigateur</p>
         </div>
       </div>
+
+      <div class="divider"></div>
+
+      ${ui.passwordForm.open ? renderPasswordForm() : `<button type="button" class="ghost-btn full" data-action="password-open">${icon('lock', 15)} Changer le mot de passe</button>`}
+
+      <div class="divider"></div>
+
       <button type="button" class="danger-btn" data-action="ask-logout">${icon('log-out', 16)} Se déconnecter</button>
     </div>
   </div>`;
@@ -1443,6 +1476,10 @@ function applyInitialDeepLink() {
   }
 }
 
+function resetPasswordForm() {
+  ui.passwordForm = { open: false, current: '', next: '', confirm: '', busy: false, error: null };
+}
+
 function resetUiAfterLogout() {
   initialDeepLinkApplied = false;
   ui.tab = 'flux';
@@ -1453,6 +1490,7 @@ function resetUiAfterLogout() {
   ui.replies = {};
   ui.devices = { renamingId: null, draft: '' };
   ui.settingsOpen = false;
+  resetPasswordForm();
   ui.confirm = null;
   ui.deviceNameDraft = '';
   ui.auth = {
@@ -1464,6 +1502,57 @@ function resetUiAfterLogout() {
     busy: false,
     error: null,
   };
+}
+
+async function handlePasswordSubmit() {
+  if (ui.passwordForm.busy) return;
+  const form = ui.passwordForm;
+  const currentEl = document.getElementById('password-current');
+  const newEl = document.getElementById('password-new');
+  const confirmEl = document.getElementById('password-confirm');
+  form.current = currentEl ? currentEl.value : form.current;
+  form.next = newEl ? newEl.value : form.next;
+  form.confirm = confirmEl ? confirmEl.value : form.confirm;
+  const current = String(form.current || '');
+  const next = String(form.next || '');
+  const confirm = String(form.confirm || '');
+
+  let problem = null;
+  if (!current) {
+    problem = 'Indiquez votre mot de passe actuel.';
+    pendingFocusId = 'password-current';
+  } else if (next.length < 8 || next.length > 200) {
+    problem = 'Le nouveau mot de passe doit contenir entre 8 et 200 caractères.';
+    pendingFocusId = 'password-new';
+  } else if (next === current) {
+    problem = 'Le nouveau mot de passe doit être différent de l’actuel.';
+    pendingFocusId = 'password-new';
+  } else if (next !== confirm) {
+    problem = 'Les deux nouveaux mots de passe ne correspondent pas.';
+    pendingFocusId = 'password-confirm';
+  }
+  if (problem) {
+    form.error = problem;
+    render();
+    return;
+  }
+
+  form.busy = true;
+  form.error = null;
+  render();
+
+  try {
+    await request({ type: 'changePassword', currentPassword: current, newPassword: next });
+    resetPasswordForm();
+    pendingFocusId = 'settings-close';
+    render();
+    showToast('Mot de passe modifié.');
+  } catch (error) {
+    form.busy = false;
+    form.error = error.message || 'Modification du mot de passe impossible.';
+    pendingFocusId = 'password-current';
+    render();
+  }
 }
 
 async function handleAuthSubmit() {
@@ -2054,16 +2143,30 @@ async function handleActionClick(action, target) {
       }
       break;
     case 'open-settings':
+      resetPasswordForm();
       ui.settingsOpen = true;
       ui.deviceNameDraft = appState.config.device?.name || '';
       pendingFocusId = 'settings-close';
       render();
       break;
+    case 'password-open':
+      resetPasswordForm();
+      ui.passwordForm.open = true;
+      pendingFocusId = 'password-current';
+      render();
+      break;
+    case 'password-cancel':
+      resetPasswordForm();
+      pendingFocusId = 'settings-close';
+      render();
+      break;
     case 'close-settings':
+      resetPasswordForm();
       ui.settingsOpen = false;
       render();
       break;
     case 'ask-logout':
+      resetPasswordForm();
       ui.settingsOpen = false;
       ui.confirm = { kind: 'logout' };
       pendingFocusId = 'confirm-cancel';
@@ -2227,8 +2330,12 @@ async function handleActionClick(action, target) {
 function onRootClick(event) {
   const backdrop = event.target.closest('.modal-backdrop');
   if (backdrop && event.target === backdrop) {
-    if (backdrop.dataset.backdrop === 'confirm') ui.confirm = null;
-    else ui.settingsOpen = false;
+    if (backdrop.dataset.backdrop === 'confirm') {
+      ui.confirm = null;
+    } else {
+      resetPasswordForm();
+      ui.settingsOpen = false;
+    }
     render();
     return;
   }
@@ -2240,9 +2347,13 @@ function onRootClick(event) {
 }
 
 function onRootSubmit(event) {
-  if (event.target.id !== 'auth-form') return;
-  event.preventDefault();
-  void handleAuthSubmit();
+  if (event.target.id === 'auth-form') {
+    event.preventDefault();
+    void handleAuthSubmit();
+  } else if (event.target.id === 'password-form') {
+    event.preventDefault();
+    void handlePasswordSubmit();
+  }
 }
 
 function onRootInput(event) {
@@ -2266,6 +2377,15 @@ function onRootInput(event) {
     if (reply.error) {
       reply.error = null;
       target.closest('.reply-box')?.querySelector('.reply-feedback.error')?.remove();
+    }
+  } else if (id === 'password-current' || id === 'password-new' || id === 'password-confirm') {
+    const form = ui.passwordForm;
+    if (id === 'password-current') form.current = target.value;
+    else if (id === 'password-new') form.next = target.value;
+    else form.confirm = target.value;
+    if (form.error) {
+      form.error = null;
+      target.closest('.password-form')?.querySelector('.form-error')?.remove();
     }
   } else if (id === 'rename-input') ui.devices.draft = target.value;
   else if (id === 'device-name-input') ui.deviceNameDraft = target.value;
@@ -2331,6 +2451,7 @@ document.addEventListener('keydown', (event) => {
     ui.confirm = null;
     render();
   } else if (ui.settingsOpen) {
+    resetPasswordForm();
     ui.settingsOpen = false;
     render();
   } else if (ui.devices.renamingId) {

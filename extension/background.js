@@ -904,6 +904,22 @@ async function handleLogout() {
   return publicState();
 }
 
+async function handleChangePassword({ currentPassword, newPassword } = {}) {
+  if (!state.config.token) throw new Error('Connectez-vous pour changer votre mot de passe.');
+  const current = typeof currentPassword === 'string' ? currentPassword : '';
+  const next = typeof newPassword === 'string' ? newPassword : '';
+  if (!current) throw new Error('Indiquez votre mot de passe actuel.');
+  if (next.length < 8 || next.length > 200) {
+    throw new Error('Le nouveau mot de passe doit contenir entre 8 et 200 caractères.');
+  }
+  if (next === current) throw new Error('Le nouveau mot de passe doit être différent de l’actuel.');
+  await api('/api/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword: current, newPassword: next },
+  });
+  return publicState();
+}
+
 async function handleSendPush(payload) {
   if (!state.config.token) throw new Error('Connectez-vous pour envoyer un élément.');
   const body = { ...payload };
@@ -1083,6 +1099,10 @@ async function handleMessage(message) {
       }
       case 'logout': {
         const next = await handleLogout();
+        return { ok: true, state: next };
+      }
+      case 'changePassword': {
+        const next = await handleChangePassword(message);
         return { ok: true, state: next };
       }
       case 'refresh': {

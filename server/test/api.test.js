@@ -273,6 +273,90 @@ test('santé, inscription, connexion et déconnexion', async () => {
   }
 });
 
+test('mot de passe : changement avec vérification de l’ancien', async () => {
+  const ctx = await startServer();
+  try {
+    const phone = await register(ctx.base);
+    const desktop = await login(ctx.base);
+
+    const noAuth = await api(ctx.base, 'POST', '/api/auth/change-password', {
+      body: { currentPassword: 'motdepasse1', newPassword: 'nouveaumdp1' },
+    });
+    assert.equal(noAuth.status, 401);
+
+    const missingCurrent = await api(ctx.base, 'POST', '/api/auth/change-password', {
+      token: phone.token,
+      body: { newPassword: 'nouveaumdp1' },
+    });
+    assert.equal(missingCurrent.status, 400);
+    assert.equal(missingCurrent.data.code, 'invalid_current_password');
+
+    const wrongCurrent = await api(ctx.base, 'POST', '/api/auth/change-password', {
+      token: phone.token,
+      body: { currentPassword: 'mauvais-mot-de-passe', newPassword: 'nouveaumdp1' },
+    });
+    assert.equal(wrongCurrent.status, 400);
+    assert.equal(wrongCurrent.data.code, 'invalid_current_password');
+    assert.equal(wrongCurrent.data.error, 'Mot de passe actuel incorrect.');
+
+    const shortNew = await api(ctx.base, 'POST', '/api/auth/change-password', {
+      token: phone.token,
+      body: { currentPassword: 'motdepasse1', newPassword: 'court' },
+    });
+    assert.equal(shortNew.status, 400);
+
+    const samePassword = await api(ctx.base, 'POST', '/api/auth/change-password', {
+      token: phone.token,
+      body: { currentPassword: 'motdepasse1', newPassword: 'motdepasse1' },
+    });
+    assert.equal(samePassword.status, 400);
+    assert.equal(samePassword.data.code, 'same_password');
+
+    const changed = await api(ctx.base, 'POST', '/api/auth/change-password', {
+      token: phone.token,
+      body: { currentPassword: 'motdepasse1', newPassword: 'nouveaumdp1' },
+    });
+    assert.equal(changed.status, 204);
+
+    const oldLogin = await api(ctx.base, 'POST', '/api/auth/login', {
+      body: {
+        email: 'alice@example.com',
+        password: 'motdepasse1',
+        deviceName: 'Firefox',
+        deviceKind: 'firefox',
+      },
+    });
+    assert.equal(oldLogin.status, 401);
+
+    const newLogin = await login(ctx.base, { password: 'nouveaumdp1' });
+    assert.ok(newLogin.token);
+
+    // Les sessions déjà ouvertes restent valides après le changement.
+    const phoneStillValid = await api(ctx.base, 'GET', '/api/me', { token: phone.token });
+    assert.equal(phoneStillValid.status, 200);
+    const desktopStillValid = await api(ctx.base, 'GET', '/api/me', { token: desktop.token });
+    assert.equal(desktopStillValid.status, 200);
+
+    // Trop de mauvais mots de passe actuels : limitation des tentatives.
+    let lastAttempt = null;
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      lastAttempt = await api(ctx.base, 'POST', '/api/auth/change-password', {
+        token: phone.token,
+        body: { currentPassword: 'mauvais-mot-de-passe', newPassword: 'autremdp123' },
+      });
+      if (attempt < 10) assert.equal(lastAttempt.status, 400);
+    }
+    assert.equal(lastAttempt.status, 429);
+    assert.equal(lastAttempt.data.code, 'rate_limited');
+
+    // Le mot de passe n’a pas changé malgré les tentatives.
+    const stillNewLogin = await login(ctx.base, { password: 'nouveaumdp1' });
+    assert.ok(stillNewLogin.token);
+  } finally {
+    await stopServer(ctx);
+  }
+});
+
 test('envois, ciblage par appareil, suppression et diffusion WebSocket', async () => {
   const ctx = await startServer();
   const sockets = [];

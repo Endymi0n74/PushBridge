@@ -26,7 +26,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
@@ -36,6 +39,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -79,6 +83,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -736,16 +743,68 @@ private fun MirrorAppsDialog(
 }
 
 @Composable
+private fun PasswordField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    enabled: Boolean,
+    imeAction: ImeAction,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        singleLine = true,
+        enabled = enabled,
+        shape = RoundedCornerShape(14.dp),
+        visualTransformation = PasswordVisualTransformation(),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = BrandIndigo,
+            unfocusedBorderColor = AppBorderStrong,
+            disabledBorderColor = AppBorder,
+            focusedContainerColor = Color(0xFFFBFBFE),
+            unfocusedContainerColor = Color(0xFFFBFBFE),
+            disabledContainerColor = Color(0xFFF4F5FA),
+            cursorColor = BrandIndigo,
+            focusedLabelColor = BrandIndigo,
+            unfocusedLabelColor = AppMuted,
+            focusedTextColor = AppInk,
+            unfocusedTextColor = AppInk,
+        ),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = imeAction,
+        ),
+    )
+}
+
+@Composable
 fun SettingsScreen(viewModel: MainViewModel) {
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val accessIssue by viewModel.notificationAccessIssue.collectAsStateWithLifecycle()
     val reactivatingAccess by viewModel.reactivatingAccess.collectAsStateWithLifecycle()
+    val passwordChange by viewModel.passwordChange.collectAsStateWithLifecycle()
 
     var deviceName by rememberSaveable(session?.device?.id, session?.device?.name) {
         mutableStateOf(session?.device?.name.orEmpty())
     }
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showPasswordDialog by remember { mutableStateOf(false) }
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+
+    LaunchedEffect(passwordChange.success) {
+        if (passwordChange.success) {
+            showPasswordDialog = false
+            currentPassword = ""
+            newPassword = ""
+            confirmPassword = ""
+            viewModel.resetPasswordChange()
+        }
+    }
     var showMirrorDialog by remember { mutableStateOf(false) }
     var mirrorAll by remember { mutableStateOf(MirrorFilter.getMode() == MirrorFilter.MODE_ALL) }
     var mirrorCount by remember { mutableIntStateOf(MirrorFilter.selectedPackages().size) }
@@ -970,6 +1029,63 @@ fun SettingsScreen(viewModel: MainViewModel) {
             }
         }
 
+        item(key = "password") {
+            Spacer(Modifier.height(2.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White)
+                    .border(1.dp, AppBorder, RoundedCornerShape(16.dp))
+                    .clickable(role = Role.Button) {
+                        currentPassword = ""
+                        newPassword = ""
+                        confirmPassword = ""
+                        viewModel.resetPasswordChange()
+                        showPasswordDialog = true
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFEEF0FF)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = Color(0xFF4F46E5),
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Changer le mot de passe",
+                        color = AppInk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "Votre mot de passe actuel est demandé.",
+                        color = AppMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = AppMuted,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+
         item(key = "logout") {
             Spacer(Modifier.height(4.dp))
             Row(
@@ -1041,6 +1157,103 @@ fun SettingsScreen(viewModel: MainViewModel) {
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Annuler", color = AppInkSoft, fontWeight = FontWeight.SemiBold)
+                }
+            },
+        )
+    }
+
+    if (showPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!passwordChange.busy) {
+                    showPasswordDialog = false
+                    viewModel.resetPasswordChange()
+                }
+            },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = Color.White,
+            title = { Text("Changer le mot de passe", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = "Saisissez votre mot de passe actuel, puis le nouveau (8 caractères minimum).",
+                        color = AppMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    PasswordField(
+                        value = currentPassword,
+                        onValueChange = {
+                            currentPassword = it.take(200)
+                            viewModel.clearPasswordChangeError()
+                        },
+                        label = "Mot de passe actuel",
+                        enabled = !passwordChange.busy,
+                        imeAction = ImeAction.Next,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    PasswordField(
+                        value = newPassword,
+                        onValueChange = {
+                            newPassword = it.take(200)
+                            viewModel.clearPasswordChangeError()
+                        },
+                        label = "Nouveau mot de passe",
+                        enabled = !passwordChange.busy,
+                        imeAction = ImeAction.Next,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    PasswordField(
+                        value = confirmPassword,
+                        onValueChange = {
+                            confirmPassword = it.take(200)
+                            viewModel.clearPasswordChangeError()
+                        },
+                        label = "Confirmer le nouveau mot de passe",
+                        enabled = !passwordChange.busy,
+                        imeAction = ImeAction.Done,
+                    )
+                    val error = passwordChange.error
+                    if (!error.isNullOrBlank()) {
+                        Spacer(Modifier.height(10.dp))
+                        ErrorBanner(message = error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !passwordChange.busy,
+                    onClick = { viewModel.changePassword(currentPassword, newPassword, confirmPassword) },
+                ) {
+                    if (passwordChange.busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = BrandIndigo,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = if (passwordChange.busy) "Modification…" else "Changer",
+                        color = if (passwordChange.busy) AppMuted else BrandIndigo,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !passwordChange.busy,
+                    onClick = {
+                        showPasswordDialog = false
+                        viewModel.resetPasswordChange()
+                    },
+                ) {
                     Text("Annuler", color = AppInkSoft, fontWeight = FontWeight.SemiBold)
                 }
             },

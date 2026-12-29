@@ -131,6 +131,19 @@ class ApiClient(private val context: Context) {
         Unit
     }
 
+    suspend fun changePassword(
+        serverUrl: String,
+        token: String,
+        currentPassword: String,
+        newPassword: String,
+    ) = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+            .put("currentPassword", currentPassword)
+            .put("newPassword", newPassword)
+        jsonRequest("${baseUrl(serverUrl)}/api/auth/change-password", "POST", token = token, body = body)
+        Unit
+    }
+
     suspend fun me(serverUrl: String, token: String): MeResponse = withContext(Dispatchers.IO) {
         val json = jsonRequest("${baseUrl(serverUrl)}/api/me", "GET", token = token)
             ?: throw ApiException(500, "Réponse du serveur invalide.")

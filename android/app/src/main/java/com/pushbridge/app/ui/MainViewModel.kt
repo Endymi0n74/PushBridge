@@ -78,6 +78,12 @@ data class UiNavigation(
     val pushId: String? = null,
 )
 
+data class PasswordChangeState(
+    val busy: Boolean = false,
+    val error: String? = null,
+    val success: Boolean = false,
+)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app: PushBridgeApp = application as PushBridgeApp
     private val repository: AppRepository = app.repository
@@ -93,6 +99,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _authError = MutableStateFlow<String?>(null)
     val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    private val _passwordChange = MutableStateFlow(PasswordChangeState())
+    val passwordChange: StateFlow<PasswordChangeState> = _passwordChange.asStateFlow()
 
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
@@ -596,6 +605,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _authError.value = null
             emit("Déconnecté.")
         }
+    }
+
+    fun changePassword(currentPassword: String, newPassword: String, confirmation: String) {
+        if (_passwordChange.value.busy) return
+        val current = currentPassword
+        val next = newPassword
+        val problem = when {
+            current.isEmpty() -> "Indiquez votre mot de passe actuel."
+            next.length < 8 || next.length > 200 ->
+                "Le nouveau mot de passe doit contenir entre 8 et 200 caractères."
+            next == current -> "Le nouveau mot de passe doit être différent de l’actuel."
+            next != confirmation -> "Les deux nouveaux mots de passe ne correspondent pas."
+            else -> null
+        }
+        if (problem != null) {
+            _passwordChange.value = PasswordChangeState(error = problem)
+            return
+        }
+        viewModelScope.launch {
+            _passwordChange.value = PasswordChangeState(busy = true)
+            try {
+                repository.changePassword(current, next)
+                _passwordChange.value = PasswordChangeState(success = true)
+                emit("Mot de passe modifié.")
+            } catch (error: Exception) {
+                _passwordChange.value = PasswordChangeState(
+                    error = error.message ?: "Modification du mot de passe impossible.",
+                )
+            }
+        }
+    }
+
+    fun clearPasswordChangeError() {
+        val state = _passwordChange.value
+        if (!state.busy && state.error != null) _passwordChange.value = PasswordChangeState()
+    }
+
+    fun resetPasswordChange() {
+        _passwordChange.value = PasswordChangeState()
     }
 
     companion object {

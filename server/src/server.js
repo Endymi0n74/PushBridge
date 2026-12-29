@@ -357,6 +357,39 @@ export function createPushBridgeServer(options = {}) {
     res.status(204).end();
   });
 
+  app.post('/api/auth/change-password', requireAuth, (req, res) => {
+    const userId = req.auth.user.id;
+    const rateKey = `change-password:${clientIp(req)}:${userId}`;
+    assertAuthRate(rateKey, LOGIN_MAX_ATTEMPTS);
+
+    const currentPassword = req.body?.currentPassword;
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      throw new HttpError(400, 'Mot de passe actuel requis.', 'invalid_current_password');
+    }
+    const newPassword = validatePassword(req.body?.newPassword);
+
+    const user = store.findUserByEmail(req.auth.user.email);
+    const valid =
+      Boolean(user) &&
+      currentPassword.length <= 200 &&
+      verifyPassword(currentPassword, user.password_hash);
+    if (!valid) {
+      recordAuthAttempt(rateKey);
+      throw new HttpError(400, 'Mot de passe actuel incorrect.', 'invalid_current_password');
+    }
+    if (newPassword === currentPassword) {
+      throw new HttpError(
+        400,
+        'Le nouveau mot de passe doit être différent de l’actuel.',
+        'same_password',
+      );
+    }
+
+    clearAuthAttempts(rateKey);
+    store.updatePasswordHash(user.id, hashPassword(newPassword));
+    res.status(204).end();
+  });
+
   // ---------------------------------------------------------------------------
   // Account and devices routes.
   // ---------------------------------------------------------------------------

@@ -154,6 +154,16 @@ class AppRepository(context: Context) {
         clearSessionLocally()
     }
 
+    suspend fun changePassword(currentPassword: String, newPassword: String) {
+        val current = requireSession()
+        try {
+            api.changePassword(current.serverUrl, current.token, currentPassword, newPassword)
+        } catch (error: ApiException) {
+            if (error.status == 401) handleSessionExpired()
+            throw error
+        }
+    }
+
     private fun clearSessionLocally() {
         disconnectSocket()
         _session.value = null
