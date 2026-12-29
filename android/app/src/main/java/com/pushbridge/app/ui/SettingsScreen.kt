@@ -48,6 +48,8 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -86,6 +88,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -748,9 +751,11 @@ private fun PasswordField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
+    visibilityLabel: String,
     enabled: Boolean,
     imeAction: ImeAction,
 ) {
+    var visible by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -759,7 +764,16 @@ private fun PasswordField(
         singleLine = true,
         enabled = enabled,
         shape = RoundedCornerShape(14.dp),
-        visualTransformation = PasswordVisualTransformation(),
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            IconButton(onClick = { visible = !visible }, enabled = enabled) {
+                Icon(
+                    imageVector = if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    contentDescription = if (visible) "Masquer $visibilityLabel" else "Afficher $visibilityLabel",
+                    tint = AppMuted,
+                )
+            }
+        },
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = BrandIndigo,
             unfocusedBorderColor = AppBorderStrong,
@@ -1195,6 +1209,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             viewModel.clearPasswordChangeError()
                         },
                         label = "Mot de passe actuel",
+                        visibilityLabel = "le mot de passe actuel",
                         enabled = !passwordChange.busy,
                         imeAction = ImeAction.Next,
                     )
@@ -1206,6 +1221,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             viewModel.clearPasswordChangeError()
                         },
                         label = "Nouveau mot de passe",
+                        visibilityLabel = "le nouveau mot de passe",
                         enabled = !passwordChange.busy,
                         imeAction = ImeAction.Next,
                     )
@@ -1217,6 +1233,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             viewModel.clearPasswordChangeError()
                         },
                         label = "Confirmer le nouveau mot de passe",
+                        visibilityLabel = "la confirmation du mot de passe",
                         enabled = !passwordChange.busy,
                         imeAction = ImeAction.Done,
                     )

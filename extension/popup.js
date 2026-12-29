@@ -345,7 +345,7 @@ const ui = {
   },
   settingsOpen: false,
   deviceNameDraft: '',
-  passwordForm: { open: false, current: '', next: '', confirm: '', busy: false, error: null },
+  passwordForm: defaultPasswordForm(),
   confirm: null,
 };
 
@@ -1163,18 +1163,30 @@ function renderDevices() {
 function renderPasswordForm() {
   const form = ui.passwordForm;
   const busy = Boolean(form.busy);
+  const show = form.show;
+  const eyeButton = (field, inputId, visible, description) =>
+    `<button type="button" class="icon-btn small" data-action="toggle-password-field" data-field="${field}" data-input="${inputId}" data-description="${description}" aria-label="${visible ? 'Masquer' : 'Afficher'} ${description}" title="${visible ? 'Masquer' : 'Afficher'}" ${busy ? 'disabled' : ''}>${icon(visible ? 'eye-off' : 'eye', 16)}</button>`;
   return `<form id="password-form" class="password-form" novalidate>
     <div class="field-block">
       <label for="password-current">Mot de passe actuel</label>
-      <input id="password-current" name="current-password" type="password" autocomplete="current-password" value="${esc(form.current)}" placeholder="Votre mot de passe actuel" ${busy ? 'disabled' : ''} required />
+      <div class="password-wrap">
+        <input id="password-current" name="current-password" type="${show.current ? 'text' : 'password'}" autocomplete="current-password" value="${esc(form.current)}" placeholder="Votre mot de passe actuel" ${busy ? 'disabled' : ''} required />
+        ${eyeButton('current', 'password-current', show.current, 'le mot de passe actuel')}
+      </div>
     </div>
     <div class="field-block">
       <label for="password-new">Nouveau mot de passe</label>
-      <input id="password-new" name="new-password" type="password" autocomplete="new-password" value="${esc(form.next)}" placeholder="8 caractères minimum" ${busy ? 'disabled' : ''} required />
+      <div class="password-wrap">
+        <input id="password-new" name="new-password" type="${show.next ? 'text' : 'password'}" autocomplete="new-password" value="${esc(form.next)}" placeholder="8 caractères minimum" ${busy ? 'disabled' : ''} required />
+        ${eyeButton('next', 'password-new', show.next, 'le nouveau mot de passe')}
+      </div>
     </div>
     <div class="field-block">
       <label for="password-confirm">Confirmer le nouveau mot de passe</label>
-      <input id="password-confirm" name="confirm-password" type="password" autocomplete="new-password" value="${esc(form.confirm)}" placeholder="Répétez le nouveau mot de passe" ${busy ? 'disabled' : ''} required />
+      <div class="password-wrap">
+        <input id="password-confirm" name="confirm-password" type="${show.confirm ? 'text' : 'password'}" autocomplete="new-password" value="${esc(form.confirm)}" placeholder="Répétez le nouveau mot de passe" ${busy ? 'disabled' : ''} required />
+        ${eyeButton('confirm', 'password-confirm', show.confirm, 'la confirmation du mot de passe')}
+      </div>
     </div>
     ${form.error ? `<div class="form-error" role="alert">${icon('alert', 15)}<span>${esc(form.error)}</span></div>` : ''}
     <div class="password-form-actions">
@@ -1476,8 +1488,20 @@ function applyInitialDeepLink() {
   }
 }
 
+function defaultPasswordForm() {
+  return {
+    open: false,
+    current: '',
+    next: '',
+    confirm: '',
+    show: { current: false, next: false, confirm: false },
+    busy: false,
+    error: null,
+  };
+}
+
 function resetPasswordForm() {
-  ui.passwordForm = { open: false, current: '', next: '', confirm: '', busy: false, error: null };
+  ui.passwordForm = defaultPasswordForm();
 }
 
 function resetUiAfterLogout() {
@@ -2127,6 +2151,23 @@ async function handleActionClick(action, target) {
       pendingFocusId = 'auth-password';
       render();
       break;
+    case 'toggle-password-field': {
+      // Bascule le champ en place pour ne pas recréer la modale (le défilement
+      // et la saisie en cours sont conservés).
+      const form = ui.passwordForm;
+      const field = target.dataset.field;
+      const input = document.getElementById(target.dataset.input || '');
+      if (!form.open || form.busy || !input || !form.show || !(field in form.show)) break;
+      form.show[field] = !form.show[field];
+      const visible = form.show[field];
+      const description = target.dataset.description || 'le mot de passe';
+      input.type = visible ? 'text' : 'password';
+      target.innerHTML = icon(visible ? 'eye-off' : 'eye', 16);
+      target.setAttribute('aria-label', `${visible ? 'Masquer' : 'Afficher'} ${description}`);
+      target.title = visible ? 'Masquer' : 'Afficher';
+      input.focus({ preventScroll: true });
+      break;
+    }
     case 'set-tab':
       ui.tab = target.dataset.tab || 'flux';
       render();
