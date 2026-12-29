@@ -81,6 +81,17 @@ push.exemple.fr {
 
 Then enter `https://push.exemple.fr` as the server address in Android and in the extension. The Android app accepts plain HTTP only for `localhost`, private addresses (10.x, 172.16–31.x, 192.168.x, 100.64–127.x, link-local) and local host names (`.local`, `.lan`, no dot); for any other host, it requires HTTPS. The extensions (Firefox, Chrome, Edge) accept both HTTP and HTTPS: use HTTP only on your local network.
 
+### Remote HTTPS access with Tailscale
+
+To reach PushBridge from outside your local network without opening a port on your router, use [Tailscale](https://tailscale.com/):
+
+1. Install Tailscale on the PC (Windows: `winget install --id Tailscale.Tailscale -e`, or from [tailscale.com/download](https://tailscale.com/download)) and sign in with a Tailscale account.
+2. On the phone, install the Tailscale app (Play Store), sign in with the same account, then turn Tailscale on and keep it on.
+3. On the PC, in a terminal, run `tailscale serve --bg http://127.0.0.1:8787`. The first time, Tailscale shows a link to enable Tailscale Serve (HTTPS): open it, sign in, and approve. Tailscale provides a recognized HTTPS certificate and a fixed address of the form `https://PC-NAME.tailXXXX.ts.net` (shown by `tailscale serve status`). With `--bg`, sharing stays active after the PC restarts.
+4. Enter this address as the server address in the Android app and in the extension. The PC must stay on with Tailscale active, and Tailscale must stay enabled on the phone. To stop sharing: `tailscale serve reset`.
+
+The PushBridge server keeps listening on port `8787` of the PC; Tailscale relays phone connections to `127.0.0.1:8787`. The `ts.net` address uses a recognized public certificate: the Android release build accepts it without any extra setting.
+
 ## 2. Install the Android app
 
 Ready-to-install packages are in the **Releases** tab of the GitHub repository (release APK and extension archives). Locally, two distinct APK builds are produced in `dist/`:

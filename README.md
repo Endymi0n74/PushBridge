@@ -81,6 +81,17 @@ push.exemple.fr {
 
 Saisissez ensuite `https://push.exemple.fr` comme adresse de serveur dans Android et dans l’extension. L’application Android n’accepte le HTTP en clair que pour `localhost`, les adresses privées (10.x, 172.16–31.x, 192.168.x, 100.64–127.x, lien-local) et les noms d’hôte locaux (`.local`, `.lan`, sans point) ; pour tout autre hôte, elle exige HTTPS. Les extensions (Firefox, Chrome, Edge), elles, acceptent HTTP et HTTPS : n’utilisez HTTP que sur votre réseau local.
 
+### Accès HTTPS à distance avec Tailscale
+
+Pour accéder à PushBridge hors de votre réseau local sans ouvrir de port sur la box, utilisez [Tailscale](https://tailscale.com/) :
+
+1. Installez Tailscale sur le PC (Windows : `winget install --id Tailscale.Tailscale -e`, ou depuis [tailscale.com/download](https://tailscale.com/download)) et connectez-vous avec un compte Tailscale.
+2. Sur le téléphone, installez l’application Tailscale (Play Store), connectez-vous avec le même compte, puis activez Tailscale et gardez-le actif.
+3. Sur le PC, dans un terminal, lancez `tailscale serve --bg http://127.0.0.1:8787`. La première fois, Tailscale affiche un lien pour activer Tailscale Serve (HTTPS) : ouvrez-le, connectez-vous et approuvez. Tailscale délivre un certificat HTTPS reconnu et une adresse fixe de la forme `https://NOM-DU-PC.tailXXXX.ts.net` (visible avec `tailscale serve status`). Avec `--bg`, le partage reste actif après un redémarrage du PC.
+4. Saisissez cette adresse comme adresse de serveur dans l’application Android et dans l’extension. Le PC doit rester allumé avec Tailscale actif, et Tailscale doit rester actif sur le téléphone. Pour arrêter le partage : `tailscale serve reset`.
+
+Le serveur PushBridge continue d’écouter sur le port `8787` du PC ; Tailscale relaie les connexions du téléphone vers `127.0.0.1:8787`. L’adresse `ts.net` utilise un certificat public reconnu : le build release de l’application Android l’accepte sans réglage supplémentaire.
+
 ## 2. Installer l’application Android
 
 Les paquets prêts à installer se trouvent dans l’onglet **Releases** du dépôt GitHub (APK release et archives des extensions). En local, deux builds distincts de l’APK sont produits dans `dist/` :
