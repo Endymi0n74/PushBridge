@@ -94,6 +94,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pushbridge.app.BuildConfig
 import com.pushbridge.app.service.MirrorAppInfo
 import com.pushbridge.app.service.MirrorFilter
 import com.pushbridge.app.service.loadMirrorApps
@@ -1108,7 +1109,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
         item(key = "footer") {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "PushBridge 1.0.0 · Vos données restent sur votre serveur.",
+                text = "PushBridge ${BuildConfig.VERSION_NAME} · Vos données restent sur votre serveur.",
                 color = AppMuted,
                 fontSize = 11.5.sp,
                 modifier = Modifier.fillMaxWidth(),

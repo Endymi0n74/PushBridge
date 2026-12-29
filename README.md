@@ -96,16 +96,18 @@ Le serveur PushBridge continue d’écouter sur le port `8787` du PC ; Tailscale
 
 Les paquets prêts à installer se trouvent dans l’onglet **Releases** du dépôt GitHub (APK release et archives des extensions). En local, deux builds distincts de l’APK sont produits dans `dist/` :
 
-- **`dist/PushBridge-1.2.0-release.apk`** : build **release** signé avec la clé de release locale, prévu pour la distribution. Il n’est pas débogable et ne fait confiance qu’aux autorités système (pas aux CA installées par l’utilisateur).
-- **`dist/PushBridge-1.2.0-debug.apk`** : build **debug** pour les tests locaux. Il est débogable et accepte les CA système et les CA utilisateur, ce qui permet de tester un reverse proxy HTTPS avec un certificat local ou auto-signé.
+- **`dist/PushBridge-1.3.0-release.apk`** : build **release** signé avec la clé de release locale, prévu pour la distribution. Il n’est pas débogable et ne fait confiance qu’aux autorités système (pas aux CA installées par l’utilisateur).
+- **`dist/PushBridge-1.3.0-debug.apk`** : build **debug** pour les tests locaux. Il est débogable et accepte les CA système et les CA utilisateur, ce qui permet de tester un reverse proxy HTTPS avec un certificat local ou auto-signé.
 
 La version 1.1.0 ajoute la réponse directe aux notifications depuis l’extension sur le PC (Firefox, Chrome ou Edge) : installez-la sur le téléphone (par-dessus la 1.0.0, même clé de signature) pour pouvoir répondre aux notifications des applications comme WhatsApp ou Messenger. Sans cette mise à jour, la réponse directe fonctionne seulement pour les SMS.
 
 La version 1.2.0 affiche les appareils Chrome / Edge avec le type « Chrome / Edge » et une icône ordinateur.
 
+La version 1.3.0 ajoute le changement de mot de passe dans l’application (**Réglages → Changer le mot de passe** ; l’ancien mot de passe est demandé).
+
 Les deux APK utilisent le même identifiant `com.pushbridge.app` mais des clés de signature différentes : désinstallez l’ancienne version (`adb uninstall com.pushbridge.app`) avant de passer de l’un à l’autre.
 
-1. Copiez l’APK choisi sur le téléphone (câble USB, Bluetooth, cloud personnel) ou installez-le avec `adb install dist/PushBridge-1.2.0-release.apk` (ou `dist/PushBridge-1.2.0-debug.apk` pour les tests locaux).
+1. Copiez l’APK choisi sur le téléphone (câble USB, Bluetooth, cloud personnel) ou installez-le avec `adb install dist/PushBridge-1.3.0-release.apk` (ou `dist/PushBridge-1.3.0-debug.apk` pour les tests locaux).
 2. Autorisez l’installation depuis une source inconnue si Android le demande.
 3. Ouvrez **PushBridge**, saisissez l’adresse du serveur (`http://IP-DU-PC:8787` ou votre URL HTTPS), puis créez un compte ou connectez-vous avec le compte déjà utilisé dans l’extension.
 4. Dans l’onglet **Réglages** de l’application :
@@ -146,7 +148,7 @@ Comme le build debug accepte les CA utilisateur, n’installez que des certifica
 
 ## 3. Installer les extensions (PC)
 
-Les extensions Firefox, Chrome et Edge utilisent le même compte et la même adresse de serveur que l’application Android. Les paquets prêts à installer sont joints à chaque version publiée dans l’onglet **Releases** du dépôt GitHub.
+Les extensions Firefox, Chrome et Edge utilisent le même compte et la même adresse de serveur que l’application Android. Les paquets prêts à installer sont joints à chaque version publiée dans l’onglet **Releases** du dépôt GitHub. La version 1.2.0 des extensions ajoute le changement de mot de passe dans **Réglages** (ancien mot de passe demandé).
 
 ### Firefox
 
@@ -154,7 +156,7 @@ L’extension n’est pas signée par Mozilla. Elle s’installe dans Firefox (P
 
 1. Ouvrez `about:debugging#/runtime/this-firefox` dans Firefox.
 2. Cliquez sur **Charger un module temporaire…**.
-3. Téléchargez **`pushbridge-1.1.0.zip`** depuis l’onglet **Releases** du dépôt GitHub (ou créez-le avec `npm run build:extension` : il apparaît dans `dist/`), puis choisissez ce fichier (ou `extension/manifest.json`).
+3. Téléchargez **`pushbridge-1.2.0.zip`** depuis l’onglet **Releases** du dépôt GitHub (ou créez-le avec `npm run build:extension` : il apparaît dans `dist/`), puis choisissez ce fichier (ou `extension/manifest.json`).
 4. Épinglez l’icône PushBridge dans la barre d’outils.
 
 > Un module temporaire est retiré à la fermeture de Firefox : rechargez-le après chaque redémarrage. Pour une installation permanente, l’extension doit être signée (via Mozilla Add-ons, en version non listée) ou chargée dans Firefox Developer Edition / Nightly avec `xpinstall.signatures.required` désactivé.
@@ -163,7 +165,7 @@ L’extension n’est pas signée par Mozilla. Elle s’installe dans Firefox (P
 
 L’extension Chrome / Edge n’est pas publiée sur le Chrome Web Store : elle s’installe en mode développeur. Le même dossier fonctionne dans Chrome et dans Edge (navigateurs Chromium, version 116 ou plus récente).
 
-1. Téléchargez **`pushbridge-chrome-1.1.0.zip`** depuis l’onglet **Releases** du dépôt GitHub et extrayez-le dans un dossier (par exemple `pushbridge-chrome`). Vous pouvez aussi le générer avec `npm run build:extension:chrome` : le dossier prêt à charger est `dist/pushbridge-chrome/` et l’archive `dist/pushbridge-chrome-1.1.0.zip`.
+1. Téléchargez **`pushbridge-chrome-1.2.0.zip`** depuis l’onglet **Releases** du dépôt GitHub et extrayez-le dans un dossier (par exemple `pushbridge-chrome`). Vous pouvez aussi le générer avec `npm run build:extension:chrome` : le dossier prêt à charger est `dist/pushbridge-chrome/` et l’archive `dist/pushbridge-chrome-1.2.0.zip`.
 2. Ouvrez `chrome://extensions` dans Chrome (ou `edge://extensions` dans Edge).
 3. Activez le **mode développeur** (en haut à droite dans Chrome, en bas à gauche dans Edge).
 4. Cliquez sur **Charger l’extension non empaquetée** (Chrome ; le libellé peut être « Charger le contenu décompressé » selon la version) ou **Charger décompressé** (Edge), puis choisissez le dossier extrait (celui qui contient `manifest.json`, pas l’archive).
@@ -181,7 +183,7 @@ Au premier lancement (dans l’un ou l’autre navigateur), indiquez la même ad
 - **Réglages** : fenêtre d’alerte (avec un test), nom de l’appareil, changement du mot de passe (ancien mot de passe demandé), déconnexion.
 - **Menu contextuel** (clic droit) : envoyer la sélection, un lien ou la page courante.
 - **Alerte dans la page** : chaque envoi entrant affiche une fenêtre d’alerte (petite alerte discrète en haut à droite de la page web active), colorée selon l’application d’origine. Elle affiche le contenu, avec les boutons « Ouvrir dans PushBridge », « Ouvrir le lien », « Copier » et « Fermer » ; elle ne prend jamais le premier plan et reste visible devant la page. Elle disparaît automatiquement après 3 secondes. Si une nouvelle notification arrive pendant ce délai, l’alerte se met à jour et le délai de 3 secondes repart. Elle s’affiche sur les pages web (http et https), pas sur les pages internes du navigateur comme `about:addons` ou `chrome://extensions`, ni sur un nouvel onglet. Elle se règle dans **Réglages** (fenêtre d’alerte). L’extension n’utilise pas les notifications de bureau de Windows. Fermer un envoi dans l’extension ou sur le PC annule aussi la notification miroir sur Android.
-- **Répondre à une notification** : dans l’onglet **Flux**, une notification dont l’application accepte une réponse (WhatsApp, Messenger, Signal…) affiche un champ de réponse sous la notification, avec le bouton « Envoyer ». Ce champ reste disponible sans limite de temps, contrairement à l’alerte de la page qui disparaît après 3 secondes (l’alerte reste ouverte tant que la souris la survole ou qu’un de ses boutons a le focus). La réponse part par le téléphone Android : SMS avec sa carte SIM depuis l’onglet **SMS**, ou réponse directe à la notification d’origine (le téléphone doit être en ligne, avoir l’application PushBridge 1.1.0 et la notification d’origine encore affichée). Pendant l’envoi, la notification indique « En attente du téléphone… », puis « Réponse transmise au téléphone. » ; en cas d’échec, elle affiche « Échec : … » et le champ reste disponible avec le texte déjà tapé pour réessayer. Si le téléphone ne répond pas dans les 15 secondes, elle affiche « Le téléphone n’a pas répondu. » avec deux boutons : « Réessayer » (renvoie le même texte) et « Abandonner » (le champ revient avec le texte déjà tapé pour le modifier ou renvoyer plus tard). La réponse annulée passe en échec côté serveur et le téléphone ne l’envoie plus s’il se reconnecte. Si le téléphone est hors ligne, un message le signale à la place du champ. Les réponses n’apparaissent pas comme cartes dans le flux de l’extension, ni dans celui de l’application Android : leur statut s’affiche seulement sous la notification d’origine, dans l’extension. Après la réponse, la mise à jour de la notification d’origine par l’application (qui affiche alors le message envoyé) n’est pas renvoyée au PC.
+- **Répondre à une notification** : dans l’onglet **Flux**, une notification dont l’application accepte une réponse (WhatsApp, Messenger, Signal…) affiche un champ de réponse sous la notification, avec le bouton « Envoyer ». Ce champ reste disponible sans limite de temps, contrairement à l’alerte de la page qui disparaît après 3 secondes (l’alerte reste ouverte tant que la souris la survole ou qu’un de ses boutons a le focus). La réponse part par le téléphone Android : SMS avec sa carte SIM depuis l’onglet **SMS**, ou réponse directe à la notification d’origine (le téléphone doit être en ligne, avoir l’application PushBridge 1.1.0 ou plus récente et la notification d’origine encore affichée). Pendant l’envoi, la notification indique « En attente du téléphone… », puis « Réponse transmise au téléphone. » ; en cas d’échec, elle affiche « Échec : … » et le champ reste disponible avec le texte déjà tapé pour réessayer. Si le téléphone ne répond pas dans les 15 secondes, elle affiche « Le téléphone n’a pas répondu. » avec deux boutons : « Réessayer » (renvoie le même texte) et « Abandonner » (le champ revient avec le texte déjà tapé pour le modifier ou renvoyer plus tard). La réponse annulée passe en échec côté serveur et le téléphone ne l’envoie plus s’il se reconnecte. Si le téléphone est hors ligne, un message le signale à la place du champ. Les réponses n’apparaissent pas comme cartes dans le flux de l’extension, ni dans celui de l’application Android : leur statut s’affiche seulement sous la notification d’origine, dans l’extension. Après la réponse, la mise à jour de la notification d’origine par l’application (qui affiche alors le message envoyé) n’est pas renvoyée au PC.
 
 ### Reconstruire les archives
 
@@ -191,7 +193,7 @@ npm run build:extension
 npm run build:extension:chrome
 ```
 
-Les archives sont recréées dans `dist/pushbridge-1.1.0.zip` (Firefox) et `dist/pushbridge-chrome-1.1.0.zip` (Chrome / Edge) ; le dossier `dist/pushbridge-chrome/` contient la version Chrome / Edge non empaquetée.
+Les archives sont recréées dans `dist/pushbridge-1.2.0.zip` (Firefox) et `dist/pushbridge-chrome-1.2.0.zip` (Chrome / Edge) ; le dossier `dist/pushbridge-chrome/` contient la version Chrome / Edge non empaquetée.
 
 ## Limites connues
 
@@ -200,7 +202,7 @@ Les archives sont recréées dans `dist/pushbridge-1.1.0.zip` (Firefox) et `dist
 - **Signature release** : l’APK release est signé avec la clé locale `android/pushbridge-release.jks` (mot de passe dans `android/keystore.properties`, fichiers non versionnés). Sauvegardez-les pour les mises à jour ; pour une publication publique, utilisez votre propre clé de release conservée en lieu sûr.
 - **PC éteint ou navigateur fermé** : aucune notification n’est affichée. Les envois restent sur le serveur et sont récupérés à la reconnexion. Le WebSocket suppose le navigateur ouvert. Sous Chrome et Edge, le service worker peut être mis en veille par le navigateur ; l’extension se reconnecte automatiquement (au plus tard à l’alarme de surveillance, une fois par minute) et les alertes en direct ne s’affichent que tant que la connexion temps réel est active.
 - **SMS** : dépendent d’un téléphone Android allumé, connecté et autorisé pour les SMS, avec une carte SIM active et du réseau opérateur. Les SMS surtaxés et les services avancés (MMS, RCS) ne sont pas gérés.
-- **Réponses aux notifications** : la réponse directe à une notification (hors SMS) demande l’application Android 1.1.0, un téléphone en ligne et la notification d’origine encore présente sur le téléphone. Seules les applications qui proposent une action « Répondre » dans leur notification sont prises en charge ; les réponses envoyées plus de 90 secondes après la reconnexion du téléphone sont signalées en échec. Le texte de la réponse est choisi librement (pas de réponses suggérées par l’application).
+- **Réponses aux notifications** : la réponse directe à une notification (hors SMS) demande l’application Android 1.1.0 ou plus récente, un téléphone en ligne et la notification d’origine encore présente sur le téléphone. Seules les applications qui proposent une action « Répondre » dans leur notification sont prises en charge ; les réponses envoyées plus de 90 secondes après la reconnexion du téléphone sont signalées en échec. Le texte de la réponse est choisi librement (pas de réponses suggérées par l’application).
 - **Notifications miroir** : dépendent de l’accès aux notifications accordé à PushBridge et des restrictions d’économie de batterie propres à chaque constructeur. Certaines applications peuvent masquer le contenu de leurs notifications. Après une mise à jour de l’application, Android peut laisser l’accès autorisé sans relier le service : l’application et la notification permanente affichent alors un avertissement et proposent **Réactiver l’accès** (ou **Ouvrir les réglages** en secours). Le choix des applications relayées se fait dans l’application Android (**Réglages → Applications relayées**) ; par défaut, toutes les applications sont relayées. Décocher une application retire ses notifications déjà relayées du PC (elles disparaissent aussi du flux de l’application Android) sans fermer la notification d’origine sur le téléphone.
 - **Fichiers** : 50 Mo par défaut (`MAX_FILE_MB` pour modifier), stockés sur le disque du serveur.
 - **Historique** : l’extension et l’application affichent les 100 derniers envois ; les plus anciens restent sur le serveur (l’API accepte `before` et `limit`). Les SMS sortants encore en attente sont repris indépendamment de cette limite.
