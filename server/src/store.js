@@ -201,11 +201,14 @@ export function createStore({ dataDir }) {
     return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   }
 
-  function updatePasswordHash(userId, passwordHash) {
-    const result = db
-      .prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-      .run(passwordHash, userId);
-    return result.changes > 0;
+  function changePassword(userId, passwordHash, keepTokenHash) {
+    transaction(() => {
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, userId);
+      db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?').run(
+        userId,
+        keepTokenHash,
+      );
+    });
   }
 
   function createDeviceSession(userId, { deviceName, deviceKind, deviceModel }) {
@@ -547,7 +550,7 @@ export function createStore({ dataDir }) {
     filePath,
     createUser,
     findUserByEmail,
-    updatePasswordHash,
+    changePassword,
     createDeviceSession,
     findSession,
     touchSession,

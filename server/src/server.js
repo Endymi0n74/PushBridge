@@ -386,7 +386,13 @@ export function createPushBridgeServer(options = {}) {
     }
 
     clearAuthAttempts(rateKey);
-    store.updatePasswordHash(user.id, hashPassword(newPassword));
+    // Change le mot de passe et supprime les sessions des autres appareils dans
+    // la même transaction. L’appareil à l’origine du changement garde sa
+    // session et ses connexions temps réel ; celles des autres sont fermées.
+    store.changePassword(user.id, hashPassword(newPassword), req.auth.tokenHash);
+    closeSockets(
+      (ws) => ws.meta?.userId === userId && ws.meta?.tokenHash !== req.auth.tokenHash,
+    );
     res.status(204).end();
   });
 

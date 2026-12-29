@@ -90,6 +90,10 @@ function connectWs(url, token) {
     const messages = [];
     const waiters = [];
     let settled = false;
+    let closeInfo = null;
+    ws.on('close', (code, reason) => {
+      closeInfo = { code, reason: reason.toString() };
+    });
 
     const client = {
       ws,
@@ -115,12 +119,13 @@ function connectWs(url, token) {
         });
       },
       waitForClose(timeout = 2500) {
-        if (ws.readyState === WebSocket.CLOSED) return Promise.resolve();
+        if (closeInfo) return Promise.resolve(closeInfo);
+        if (ws.readyState === WebSocket.CLOSED) return Promise.resolve(closeInfo);
         return new Promise((resolveClose, rejectClose) => {
           const timer = setTimeout(() => rejectClose(new Error('Close timeout')), timeout);
-          ws.once('close', () => {
+          ws.once('close', (code, reason) => {
             clearTimeout(timer);
-            resolveClose();
+            resolveClose({ code, reason: reason.toString() });
           });
         });
       },
@@ -331,11 +336,12 @@ test('mot de passe : changement avec vérification de l’ancien', async () => {
     const newLogin = await login(ctx.base, { password: 'nouveaumdp1' });
     assert.ok(newLogin.token);
 
-    // Les sessions déjà ouvertes restent valides après le changement.
+    // La session de l’appareil qui a fait le changement reste valide ;
+    // celles des autres appareils sont révoquées.
     const phoneStillValid = await api(ctx.base, 'GET', '/api/me', { token: phone.token });
     assert.equal(phoneStillValid.status, 200);
-    const desktopStillValid = await api(ctx.base, 'GET', '/api/me', { token: desktop.token });
-    assert.equal(desktopStillValid.status, 200);
+    const desktopRevoked = await api(ctx.base, 'GET', '/api/me', { token: desktop.token });
+    assert.equal(desktopRevoked.status, 401);
 
     // Trop de mauvais mots de passe actuels : limitation des tentatives.
     let lastAttempt = null;
@@ -353,6 +359,73 @@ test('mot de passe : changement avec vérification de l’ancien', async () => {
     const stillNewLogin = await login(ctx.base, { password: 'nouveaumdp1' });
     assert.ok(stillNewLogin.token);
   } finally {
+    await stopServer(ctx);
+  }
+});
+
+test('mot de passe : changement déconnecte les autres appareils', async () => {
+  const ctx = await startServer();
+  const sockets = [];
+  try {
+    const phone = await register(ctx.base);
+    const desktop = await login(ctx.base);
+    const web = await login(ctx.base, { deviceName: 'Onglet web', deviceKind: 'web' });
+    const bob = await register(ctx.base, {
+      email: 'bob@example.com',
+      deviceName: 'Pixel de Bob',
+      deviceKind: 'android',
+    });
+
+    const wsPhone = await connectWs(ctx.wsUrl, phone.token);
+    const wsDesktop = await connectWs(ctx.wsUrl, desktop.token);
+    const wsWeb = await connectWs(ctx.wsUrl, web.token);
+    const wsBob = await connectWs(ctx.wsUrl, bob.token);
+    sockets.push(wsPhone, wsDesktop, wsWeb, wsBob);
+
+    const changed = await api(ctx.base, 'POST', '/api/auth/change-password', {
+      token: phone.token,
+      body: { currentPassword: 'motdepasse1', newPassword: 'nouveaumdp1' },
+    });
+    assert.equal(changed.status, 204);
+
+    // Les autres appareils sont déconnectés : connexions temps réel fermées…
+    const desktopClose = await wsDesktop.waitForClose();
+    assert.equal(desktopClose.code, 4001);
+    assert.equal(desktopClose.reason, 'session_revoked');
+    const webClose = await wsWeb.waitForClose();
+    assert.equal(webClose.code, 4001);
+    assert.equal(webClose.reason, 'session_revoked');
+
+    // … et leurs sessions ne sont plus valides.
+    const desktopAfter = await api(ctx.base, 'GET', '/api/me', { token: desktop.token });
+    assert.equal(desktopAfter.status, 401);
+    const webAfter = await api(ctx.base, 'GET', '/api/me', { token: web.token });
+    assert.equal(webAfter.status, 401);
+
+    // L’appareil qui a fait le changement reste connecté (session et WebSocket).
+    const phoneAfter = await api(ctx.base, 'GET', '/api/me', { token: phone.token });
+    assert.equal(phoneAfter.status, 200);
+    wsPhone.send({ type: 'ping' });
+    await wsPhone.waitFor((m) => m.type === 'pong');
+
+    // Il reçoit toujours les envois en temps réel.
+    const note = await api(ctx.base, 'POST', '/api/pushes', {
+      token: phone.token,
+      body: { type: 'note', body: 'Toujours connecté' },
+    });
+    assert.equal(note.status, 201);
+    await wsPhone.waitFor((m) => m.type === 'push' && m.push.id === note.data.push.id);
+
+    // Une connexion temps réel avec l’ancien jeton est refusée.
+    await assert.rejects(connectWs(ctx.wsUrl, desktop.token), /Session invalide/);
+
+    // Un autre compte n’est pas déconnecté par ce changement.
+    const bobAfter = await api(ctx.base, 'GET', '/api/me', { token: bob.token });
+    assert.equal(bobAfter.status, 200);
+    wsBob.send({ type: 'ping' });
+    await wsBob.waitFor((m) => m.type === 'pong');
+  } finally {
+    for (const socket of sockets) socket.close();
     await stopServer(ctx);
   }
 });

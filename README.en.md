@@ -103,7 +103,7 @@ Version 1.1.0 adds direct replies to notifications from the PC extension (Firefo
 
 Version 1.2.0 shows Chrome / Edge devices with the type “Chrome / Edge” and a computer icon.
 
-Version 1.3.0 adds password change in the app (**Réglages → Changer le mot de passe**; the current password is required).
+Version 1.3.0 adds password change in the app (**Réglages → Changer le mot de passe**; the current password is required). After a password change, the other devices are signed out (their session and real-time connection); only the device that made the change stays signed in.
 
 Both APKs use the same package name `com.pushbridge.app` but different signing keys: uninstall the old version (`adb uninstall com.pushbridge.app`) before switching from one to the other.
 
@@ -115,7 +115,7 @@ Both APKs use the same package name `com.pushbridge.app` but different signing k
    - enable **notification access** to relay notifications from other apps to the PC; if Android cuts off this access (for example after an app update), PushBridge shows it in the app (warning banner and **Accès aux notifications** (Notification access) row) and in the permanent notification, with a **Réactiver l’accès** (Re-enable access) button, and **Ouvrir les réglages** (Open settings) as a fallback;
    - in **Applications relayées** (Relayed apps), choose to relay all apps or only those you check (search by name); unchecking an app also removes its notifications already relayed to the PC (the original notification stays on the phone);
    - allow **SMS** to receive and send SMS from the PC;
-   - change your password if needed in **Changer le mot de passe** (Change password): the current password is required and the new one must contain at least 8 characters (devices already signed in stay signed in).
+   - change your password if needed in **Changer le mot de passe** (Change password): the current password is required and the new one must contain at least 8 characters. The other devices are then signed out (session and real-time connection) and must sign in again with the new password; the device that made the change stays signed in.
 5. For reliable background operation, disable battery optimization for PushBridge in Android settings (depending on the manufacturer: Battery → Apps → PushBridge → Unrestricted).
 
 A foreground service (permanent notification “PushBridge est actif”) keeps the WebSocket connection open. The phone and the PC must be signed in to the same account to see each other.
@@ -148,7 +148,7 @@ Because the debug build accepts user CAs, install only trusted certificates for 
 
 ## 3. Install the extensions (PC)
 
-The Firefox, Chrome and Edge extensions use the same account and server address as the Android app. Ready-to-install packages are attached to each published version in the **Releases** tab of the GitHub repository. Version 1.2.0 of the extensions adds password change in **Réglages** (Settings) (current password required).
+The Firefox, Chrome and Edge extensions use the same account and server address as the Android app. Ready-to-install packages are attached to each published version in the **Releases** tab of the GitHub repository. Version 1.2.0 of the extensions adds password change in **Réglages** (Settings) (current password required). As in the app, the other devices are signed out after the change; only the device that made it stays signed in.
 
 ### Firefox
 
@@ -212,7 +212,7 @@ The archives are rebuilt in `dist/pushbridge-1.2.0.zip` (Firefox) and `dist/push
 ## Checks
 
 ```bash
-npm test                        # 8 server integration tests (API, WebSocket, files, SMS, replies, devices, password)
+npm test                        # 9 server integration tests (API, WebSocket, files, SMS, replies, devices, password, sign-out of other devices)
 npm run lint:extension          # web-ext validation (0 errors)
 npm run build:extension         # Firefox archive
 npm run build:extension:chrome  # Chrome / Edge folder + archive

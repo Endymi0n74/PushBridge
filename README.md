@@ -103,7 +103,7 @@ La version 1.1.0 ajoute la réponse directe aux notifications depuis l’extensi
 
 La version 1.2.0 affiche les appareils Chrome / Edge avec le type « Chrome / Edge » et une icône ordinateur.
 
-La version 1.3.0 ajoute le changement de mot de passe dans l’application (**Réglages → Changer le mot de passe** ; l’ancien mot de passe est demandé).
+La version 1.3.0 ajoute le changement de mot de passe dans l’application (**Réglages → Changer le mot de passe** ; l’ancien mot de passe est demandé). Après un changement de mot de passe, les autres appareils sont déconnectés (leur session et leur connexion temps réel) ; seul l’appareil qui a fait le changement reste connecté.
 
 Les deux APK utilisent le même identifiant `com.pushbridge.app` mais des clés de signature différentes : désinstallez l’ancienne version (`adb uninstall com.pushbridge.app`) avant de passer de l’un à l’autre.
 
@@ -115,7 +115,7 @@ Les deux APK utilisent le même identifiant `com.pushbridge.app` mais des clés 
    - activez l’**accès aux notifications** pour relayer les notifications des autres applications vers le PC ; si Android coupe cet accès (par exemple après une mise à jour de l’application), PushBridge l’indique dans l’application (bandeau d’alerte et ligne **Accès aux notifications**) et dans la notification permanente, avec un bouton **Réactiver l’accès** (et **Ouvrir les réglages** en secours) ;
    - dans **Applications relayées**, choisissez de relayer toutes les applications ou seulement celles que vous cochez (recherche par nom) ; décocher une application retire aussi ses notifications déjà relayées sur le PC (la notification d’origine reste sur le téléphone) ;
    - autorisez les **SMS** pour recevoir et envoyer des SMS depuis le PC ;
-   - changez votre mot de passe si besoin dans **Changer le mot de passe** : l’ancien mot de passe est demandé et le nouveau doit contenir au moins 8 caractères (les appareils déjà connectés restent connectés).
+   - changez votre mot de passe si besoin dans **Changer le mot de passe** : l’ancien mot de passe est demandé et le nouveau doit contenir au moins 8 caractères. Les autres appareils sont alors déconnectés (session et connexion temps réel) et doivent se reconnecter avec le nouveau mot de passe ; l’appareil qui a fait le changement reste connecté.
 5. Pour un fonctionnement fiable en arrière-plan, désactivez l’optimisation de la batterie pour PushBridge dans les réglages Android (selon le constructeur : Batterie → Applications → PushBridge → Sans restriction).
 
 Un service au premier plan (notification permanente « PushBridge est actif ») maintient la connexion WebSocket. Le téléphone et le PC doivent être connectés au même compte pour se voir.
@@ -148,7 +148,7 @@ Comme le build debug accepte les CA utilisateur, n’installez que des certifica
 
 ## 3. Installer les extensions (PC)
 
-Les extensions Firefox, Chrome et Edge utilisent le même compte et la même adresse de serveur que l’application Android. Les paquets prêts à installer sont joints à chaque version publiée dans l’onglet **Releases** du dépôt GitHub. La version 1.2.0 des extensions ajoute le changement de mot de passe dans **Réglages** (ancien mot de passe demandé).
+Les extensions Firefox, Chrome et Edge utilisent le même compte et la même adresse de serveur que l’application Android. Les paquets prêts à installer sont joints à chaque version publiée dans l’onglet **Releases** du dépôt GitHub. La version 1.2.0 des extensions ajoute le changement de mot de passe dans **Réglages** (ancien mot de passe demandé). Comme dans l’application, les autres appareils sont déconnectés après le changement ; seul celui qui l’a fait reste connecté.
 
 ### Firefox
 
@@ -212,7 +212,7 @@ Les archives sont recréées dans `dist/pushbridge-1.2.0.zip` (Firefox) et `dist
 ## Vérifications
 
 ```bash
-npm test                        # 8 tests d’intégration du serveur (API, WebSocket, fichiers, SMS, réponses, appareils, mot de passe)
+npm test                        # 9 tests d’intégration du serveur (API, WebSocket, fichiers, SMS, réponses, appareils, mot de passe, déconnexion des autres appareils)
 npm run lint:extension          # validation web-ext (0 erreur)
 npm run build:extension         # archive Firefox
 npm run build:extension:chrome  # dossier + archive Chrome / Edge
